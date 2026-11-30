@@ -81,6 +81,11 @@ docker compose down
 
 Запуск проекта в первый раз в терминале:
 
+# Подготовка базы данных
+
+Copy-Item .env.example .env
+Copy-Item frontend/.env.example frontend/.env.local
+
 # Создать виртуальное окружение:
 
 py -3.14 -m venv backend/.venv
@@ -96,21 +101,20 @@ pip install -r backend/requirements.txt
 # Подготовка Frontend
 
 cd frontend
-npm install
+npm ci
 
 # Вернуться в корень:
 
 cd ..
 
-# Из корня репозитория:
+# Из корня репозитория: (или docker compose up -d db если уже запускали)
 
-docker compose up -d
+docker compose -p pp2026-first-run up -d db
 
 # Подготовка базы данных
 
 cd backend
-Copy-Item .env.example .env
-Copy-Item frontend/.env.example frontend/.env.local
+
 python manage.py migrate
 
 # Создать собственного администратора:
@@ -121,7 +125,7 @@ python manage.py createsuperuser
 
 python manage.py runserver
 
-# Запускаем фронт
+# Запускаем фронт (в новом терминале)
 
 cd frontend
 npm run dev
