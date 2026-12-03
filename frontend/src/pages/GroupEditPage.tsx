@@ -36,9 +36,14 @@ function normalizeHeader(value: string): string {
     .trim();
 }
 
-function getCell(row: Record<string, unknown>, possibleHeaders: string[]): string {
+function getCell(
+  row: Record<string, unknown>,
+  possibleHeaders: string[],
+): string {
   const wanted = possibleHeaders.map(normalizeHeader);
-  const key = Object.keys(row).find((header) => wanted.includes(normalizeHeader(header)));
+  const key = Object.keys(row).find((header) =>
+    wanted.includes(normalizeHeader(header)),
+  );
   if (!key || row[key] === null || row[key] === undefined) return "";
   return String(row[key]).trim();
 }
@@ -57,7 +62,12 @@ function parseExcelFile(buffer: ArrayBuffer): ParticipantInput[] {
   const grouped = new Map<string, ParticipantInput>();
 
   for (const row of rows) {
-    const childName = getCell(row, ["Ребенок", "Ребёнок", "ФИО ребенка", "ФИО ребёнка"]);
+    const childName = getCell(row, [
+      "Ребенок",
+      "Ребёнок",
+      "ФИО ребенка",
+      "ФИО ребёнка",
+    ]);
     if (!childName) continue;
 
     const key = childName.toLocaleLowerCase("ru-RU");
@@ -74,13 +84,12 @@ function parseExcelFile(buffer: ArrayBuffer): ParticipantInput[] {
     };
 
     if (parent.fullName || parent.phone) {
-    const duplicate = participant.parents.some(
+      const duplicate = participant.parents.some(
         (item) =>
-        item.fullName === parent.fullName &&
-        item.phone === parent.phone,
-    );
+          item.fullName === parent.fullName && item.phone === parent.phone,
+      );
 
-    if (!duplicate) participant.parents.push(parent);
+      if (!duplicate) participant.parents.push(parent);
     }
   }
 
@@ -130,7 +139,10 @@ function GroupsPage() {
         setGroupName(data.name);
       })
       .catch((err: unknown) => {
-        if (isActive) setError(err instanceof Error ? err.message : "Не удалось загрузить список.");
+        if (isActive)
+          setError(
+            err instanceof Error ? err.message : "Не удалось загрузить список.",
+          );
       })
       .finally(() => {
         if (isActive) setLoading(false);
@@ -141,26 +153,29 @@ function GroupsPage() {
     };
   }, [groupId]);
 
-  const selectedParticipant = group.participants.find((item) => item.id === selectedId) ?? null;
+  const selectedParticipant =
+    group.participants.find((item) => item.id === selectedId) ?? null;
 
   async function handleSaveGroupName() {
-  const name = groupName.trim();
+    const name = groupName.trim();
 
-  if (name === group.name) return;
+    if (name === group.name) return;
 
-  setSavingName(true);
-  setError("");
+    setSavingName(true);
+    setError("");
 
-  try {
-    await groupParticipantsApi.updateGroupName(groupId, name);
-    setGroup((current) => ({ ...current, name }));
-    setGroupName(name);
-  } catch (err) {
-    setError(err instanceof Error ? err.message : "Не удалось сохранить название.");
-  } finally {
-    setSavingName(false);
+    try {
+      await groupParticipantsApi.updateGroupName(groupId, name);
+      setGroup((current) => ({ ...current, name }));
+      setGroupName(name);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Не удалось сохранить название.",
+      );
+    } finally {
+      setSavingName(false);
+    }
   }
-}
 
   function openAddDialog() {
     setEditingId(null);
@@ -196,11 +211,12 @@ function GroupsPage() {
       return;
     }
 
-    const parents = form.parents.map((parent) => ({
-            fullName: parent.fullName.trim(),
-            phone: parent.phone.trim(),
-        }))
-        .filter((parent) => parent.fullName || parent.phone);
+    const parents = form.parents
+      .map((parent) => ({
+        fullName: parent.fullName.trim(),
+        phone: parent.phone.trim(),
+      }))
+      .filter((parent) => parent.fullName || parent.phone);
 
     const input: ParticipantInput = { childName, parents };
 
@@ -209,7 +225,10 @@ function GroupsPage() {
       if (editingId) {
         await groupParticipantsApi.updateParticipant(groupId, editingId, input);
       } else {
-        const created = await groupParticipantsApi.createParticipant(groupId, input);
+        const created = await groupParticipantsApi.createParticipant(
+          groupId,
+          input,
+        );
         setSelectedId(created.id);
       }
 
@@ -218,7 +237,9 @@ function GroupsPage() {
       if (editingId) setSelectedId(editingId);
       setEditorOpen(false);
     } catch (err) {
-      setEditorError(err instanceof Error ? err.message : "Не удалось сохранить участника.");
+      setEditorError(
+        err instanceof Error ? err.message : "Не удалось сохранить участника.",
+      );
     } finally {
       setSaving(false);
     }
@@ -235,7 +256,11 @@ function GroupsPage() {
       if (selectedId === confirmRemoveId) setSelectedId(null);
       setConfirmRemoveId(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось убрать ребёнка из группы.");
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Не удалось убрать ребёнка из группы.",
+      );
     } finally {
       setRemoving(false);
     }
@@ -251,15 +276,22 @@ function GroupsPage() {
     try {
       const importedParticipants = parseExcelFile(await file.arrayBuffer());
       if (importedParticipants.length === 0) {
-        throw new Error("В файле не найдены строки с заполненным столбцом «Ребёнок».");
+        throw new Error(
+          "В файле не найдены строки с заполненным столбцом «Ребёнок».",
+        );
       }
 
-      await groupParticipantsApi.importParticipants(groupId, importedParticipants);
+      await groupParticipantsApi.importParticipants(
+        groupId,
+        importedParticipants,
+      );
       setGroup(await groupParticipantsApi.getGroup(groupId));
       setFileName(file.name);
       setSelectedId(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось прочитать Excel-файл.");
+      setError(
+        err instanceof Error ? err.message : "Не удалось прочитать Excel-файл.",
+      );
     } finally {
       setImporting(false);
       inputElement.value = "";
@@ -281,21 +313,21 @@ function GroupsPage() {
         <div className="group-name-field">
           <label htmlFor="group-name">Название</label>
           <input
-              id="group-name"
-              type="text"
-              placeholder="Введите название"
-              value={groupName}
-              onChange={(event) => setGroupName(event.target.value)}
-            />
+            id="group-name"
+            type="text"
+            placeholder="Введите название"
+            value={groupName}
+            onChange={(event) => setGroupName(event.target.value)}
+          />
 
-            <button
-              type="button"
-              className="secondary-button"
-              onClick={handleSaveGroupName}
-              disabled={savingName || groupName.trim() === group.name}
-            >
-              {savingName ? "Сохранение..." : "Сохранить название"}
-            </button>
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={handleSaveGroupName}
+            disabled={savingName || groupName.trim() === group.name}
+          >
+            {savingName ? "Сохранение..." : "Сохранить название"}
+          </button>
         </div>
 
         <div className="excel-field">
@@ -307,11 +339,17 @@ function GroupsPage() {
               disabled={importing}
               onChange={handleExcelFile}
             />
-            <span>{importing ? "Загрузка файла..." : fileName || "Выбрать файл"}</span>
+            <span>
+              {importing ? "Загрузка файла..." : fileName || "Выбрать файл"}
+            </span>
           </label>
         </div>
 
-        {error && <p className="group-error" role="alert">{error}</p>}
+        {error && (
+          <p className="group-error" role="alert">
+            {error}
+          </p>
+        )}
 
         <div className="group-content">
           <div className="participants-table-wrap">
@@ -320,56 +358,72 @@ function GroupsPage() {
             ) : (
               <table className="participants-table">
                 <thead>
-                    <tr>
-                        <th>Ребёнок</th>
-                        <th>Родители</th>
-                        <th>Телефон родителей</th>
-                        <th>Действия</th>
-                    </tr>
+                  <tr>
+                    <th>Ребёнок</th>
+                    <th>Родители</th>
+                    <th>Телефон родителей</th>
+                    <th>Действия</th>
+                  </tr>
                 </thead>
                 <tbody>
                   {group.participants.length === 0 ? (
                     <tr>
-                      <td className="empty-table" colSpan={4}>Пока нет добавленных детей</td>
+                      <td className="empty-table" colSpan={4}>
+                        Пока нет добавленных детей
+                      </td>
                     </tr>
                   ) : (
                     group.participants.map((participant) => {
                       const parents = participant.parents.length
                         ? participant.parents
-                        : [{ id: `${participant.id}-empty`, fullName: "", phone: ""}];
+                        : [
+                            {
+                              id: `${participant.id}-empty`,
+                              fullName: "",
+                              phone: "",
+                            },
+                          ];
 
                       return parents.map((parent, index) => (
                         <tr
                           key={`${participant.id}-${parent.id}`}
-                          className={selectedId === participant.id ? "is-selected" : ""}
+                          className={
+                            selectedId === participant.id ? "is-selected" : ""
+                          }
                           onClick={() => setSelectedId(participant.id)}
                           aria-selected={selectedId === participant.id}
                         >
                           {index === 0 && (
-                            <td className="child-name-cell" rowSpan={parents.length}>
+                            <td
+                              className="child-name-cell"
+                              rowSpan={parents.length}
+                            >
                               {participant.childName}
                             </td>
                           )}
                           <td>{parent.fullName || "—"}</td>
 
-                        <td>{parent.phone || "—"}</td>
+                          <td>{parent.phone || "—"}</td>
 
-                        {index === 0 && (
-                        <td className="remove-cell" rowSpan={parents.length}>
-                            <button
-                            type="button"
-                            className="remove-icon-button"
-                            aria-label={`Удалить ${participant.childName}`}
-                            title="Удалить ребёнка"
-                            onClick={(event) => {
-                                event.stopPropagation();
-                                setConfirmRemoveId(participant.id);
-                            }}
+                          {index === 0 && (
+                            <td
+                              className="remove-cell"
+                              rowSpan={parents.length}
                             >
-                            ×
-                            </button>
-                        </td>
-                        )}
+                              <button
+                                type="button"
+                                className="remove-icon-button"
+                                aria-label={`Удалить ${participant.childName}`}
+                                title="Удалить ребёнка"
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  setConfirmRemoveId(participant.id);
+                                }}
+                              >
+                                ×
+                              </button>
+                            </td>
+                          )}
                         </tr>
                       ));
                     })
@@ -380,7 +434,11 @@ function GroupsPage() {
           </div>
 
           <aside className="table-actions">
-            <button type="button" className="primary-button" onClick={openAddDialog}>
+            <button
+              type="button"
+              className="primary-button"
+              onClick={openAddDialog}
+            >
               Добавить строку
             </button>
             <button
@@ -397,15 +455,25 @@ function GroupsPage() {
 
       {editorOpen && (
         <div className="dialog-backdrop">
-          <form className="dialog-card participant-dialog" onSubmit={handleSaveParticipant}>
-            <h2>{editingId ? "Изменить данные ребёнка" : "Добавить ребёнка"}</h2>
+          <form
+            className="dialog-card participant-dialog"
+            onSubmit={handleSaveParticipant}
+          >
+            <h2>
+              {editingId ? "Изменить данные ребёнка" : "Добавить ребёнка"}
+            </h2>
 
             <label className="dialog-field">
               <span>ФИО ребёнка</span>
               <input
                 autoFocus
                 value={form.childName}
-                onChange={(event) => setForm((current) => ({ ...current, childName: event.target.value }))}
+                onChange={(event) =>
+                  setForm((current) => ({
+                    ...current,
+                    childName: event.target.value,
+                  }))
+                }
                 placeholder="Введите ФИО ребёнка"
                 required
               />
@@ -416,7 +484,12 @@ function GroupsPage() {
               <button
                 type="button"
                 className="text-button"
-                onClick={() => setForm((current) => ({ ...current, parents: [...current.parents, { ...emptyParent }] }))}
+                onClick={() =>
+                  setForm((current) => ({
+                    ...current,
+                    parents: [...current.parents, { ...emptyParent }],
+                  }))
+                }
               >
                 + Добавить родителя
               </button>
@@ -429,7 +502,9 @@ function GroupsPage() {
                   <input
                     id={`parent-name-${index}`}
                     value={parent.fullName}
-                    onChange={(event) => updateParent(index, "fullName", event.target.value)}
+                    onChange={(event) =>
+                      updateParent(index, "fullName", event.target.value)
+                    }
                     placeholder="Введите ФИО"
                   />
                 </div>
@@ -438,19 +513,30 @@ function GroupsPage() {
                   <input
                     id={`parent-phone-${index}`}
                     type="tel"
+                    inputMode="tel"
+                    pattern="7[0-9]{10}"
+                    minLength={11}
+                    maxLength={11}
+                    title="Введите российский номер: 7 и ещё 10 цифр"
                     value={parent.phone}
-                    onChange={(event) => updateParent(index, "phone", event.target.value)}
-                    placeholder="+7..."
+                    onChange={(event) =>
+                      updateParent(index, "phone", event.target.value)
+                    }
+                    placeholder="79990000000"
                   />
                 </div>
                 {form.parents.length > 1 && (
                   <button
                     type="button"
                     className="text-button danger-text-button"
-                    onClick={() => setForm((current) => ({
-                      ...current,
-                      parents: current.parents.filter((_, parentIndex) => parentIndex !== index),
-                    }))}
+                    onClick={() =>
+                      setForm((current) => ({
+                        ...current,
+                        parents: current.parents.filter(
+                          (_, parentIndex) => parentIndex !== index,
+                        ),
+                      }))
+                    }
                   >
                     Удалить родителя
                   </button>
@@ -458,13 +544,26 @@ function GroupsPage() {
               </div>
             ))}
 
-            {editorError && <p className="group-error" role="alert">{editorError}</p>}
+            {editorError && (
+              <p className="group-error" role="alert">
+                {editorError}
+              </p>
+            )}
 
             <div className="dialog-actions">
-              <button type="button" className="secondary-button" onClick={() => setEditorOpen(false)} disabled={saving}>
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => setEditorOpen(false)}
+                disabled={saving}
+              >
                 Отмена
               </button>
-              <button type="submit" className="primary-button" disabled={saving}>
+              <button
+                type="submit"
+                className="primary-button"
+                disabled={saving}
+              >
                 {saving ? "Сохранение..." : "Сохранить"}
               </button>
             </div>
@@ -474,44 +573,42 @@ function GroupsPage() {
 
       {confirmRemoveId && (
         <div className="dialog-backdrop">
-            <div
+          <div
             className="dialog-card remove-dialog"
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="remove-title"
-            >
-            <h2 id="remove-title">
-                Убрать ребенка из группы?
-            </h2>
+          >
+            <h2 id="remove-title">Убрать ребенка из группы?</h2>
 
             <p>
-                Ребёнок исчезнет из списка и не будет предлагаться для новых сборов.
-                История, долги и участие в текущих сборах сохранятся.
-                Возврат не создаётся, долг не списывается.
+              Ребёнок исчезнет из списка и не будет предлагаться для новых
+              сборов. История, долги и участие в текущих сборах сохранятся.
+              Возврат не создаётся, долг не списывается.
             </p>
 
             <div className="dialog-actions">
-                <button
+              <button
                 type="button"
                 className="secondary-button"
                 onClick={() => setConfirmRemoveId(null)}
                 disabled={removing}
-                >
+              >
                 Отмена
-                </button>
+              </button>
 
-                <button
+              <button
                 type="button"
                 className="primary-button"
                 onClick={handleRemoveParticipant}
                 disabled={removing}
-                >
+              >
                 {removing ? "Удаляем..." : "Да, удалить"}
-                </button>
+              </button>
             </div>
-            </div>
+          </div>
         </div>
-        )}
+      )}
     </div>
   );
 }

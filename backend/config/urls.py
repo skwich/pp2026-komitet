@@ -16,10 +16,14 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
+from apps.groups.views import MyChildrenView
 
 urlpatterns = [
     path('admin/', admin.site.urls),
 
     path("api/auth/", include("apps.accounts.urls")),
 
+    path("api/groups/", include("apps.groups.urls")),
+
+    path("api/children/mine/", MyChildrenView.as_view()),
 ]

@@ -16,6 +16,26 @@ from .serializers import (
 )
 
 
+def get_redirect_path(user):
+    """
+    Определяет начальную страницу пользователя.
+
+    Казначей направляется к выбору раздела.
+    Родитель направляется к списку своих детей.
+    """
+
+    has_treasurer_access = user.treasurer_assignments.filter(
+        is_active=True
+    ).exists()
+
+    if (
+        user.registration_role == "treasurer"
+        or has_treasurer_access
+    ):
+        return "/section-selection"
+
+    return "/my-children"
+
 @method_decorator(ensure_csrf_cookie, name="dispatch")
 class CsrfTokenView(APIView):
     """
@@ -45,18 +65,15 @@ class RegisterView(APIView):
         serializer = RegistrationSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        registration_role = serializer.validated_data["role"]
         user = serializer.save()
 
         login(request, user)
 
         return Response(
             {
-                "message": (
-                    "Регистрация прошла успешно. "
-                    "Права доступа к группам назначаются отдельно."
-                ),
-                "registration_role": registration_role,
+                "message": "Регистрация прошла успешно.",
+                "registration_role": user.registration_role,
+                "redirect_to": get_redirect_path(user),
                 "user": UserSerializer(user).data,
             },
             status=status.HTTP_201_CREATED
@@ -97,6 +114,7 @@ class LoginView(APIView):
 
         return Response({
             "message": "Вход выполнен успешно.",
+            "redirect_to": get_redirect_path(user),
             "user": UserSerializer(user).data
         })
 

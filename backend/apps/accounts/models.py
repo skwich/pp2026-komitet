@@ -86,6 +86,16 @@ class User(AbstractBaseUser, PermissionsMixin):
         default=timezone.now
     )
 
+    registration_role = models.CharField(
+    "Выбранный тип регистрации",
+    max_length=20,
+    choices=[
+        ("parent", "Родитель"),
+        ("treasurer", "Казначей"),
+    ],
+    default="parent",
+    )
+
     objects = UserManager()
 
     USERNAME_FIELD = "phone"

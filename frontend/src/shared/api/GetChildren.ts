@@ -1,20 +1,10 @@
-// TODO
-// Здесь должен быть код запроса к бэку, который вернет список детей
-// Для экрана "Мои дети" и для проверки на экране "Выбор раздела"
+import { apiRequest } from "./client";
 
 export interface Child {
-  //Заполнить
+  id: string;
+  name: string;
 }
 
-export async function getMyChildren(){
-    // Поменять заглушку
-    var hasChildren = Math.floor(Math.random() * 10) % 2 === 0;
-
-    if (hasChildren) {
-        return [
-            { id: 1, name: "Бибоп" },
-        ];
-    }
-
-    return [];
+export async function getMyChildren(): Promise<Child[]> {
+  return apiRequest<Child[]>("/api/children/mine/");
 }
