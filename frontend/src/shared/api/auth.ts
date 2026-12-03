@@ -3,6 +3,10 @@ import { apiRequest } from "./client";
 
 export type Role = "parent" | "treasurer";
 
+export type AuthRedirect =
+  | "/section-selection"
+  | "/my-children";
+
 export interface User {
   id: number;
   phone: string;
@@ -23,6 +27,7 @@ export interface RegisterData {
 
 export interface AuthResponse {
   message: string;
+  redirect_to: AuthRedirect;
   user: User;
 }
 

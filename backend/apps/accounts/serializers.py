@@ -4,18 +4,12 @@ import re
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 
+from .phone import normalize_phone
+
 from rest_framework import serializers
 
 
 User = get_user_model()
-
-
-def normalize_phone(value: str) -> str:
-    """
-    Убирает пробелы, скобки и дефисы из номера телефона.
-    Например: +7 (999) 000-00-00 -> +79990000000
-    """
-    return re.sub(r"[\s()-]", "", value)
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -48,12 +42,10 @@ class RegistrationSerializer(serializers.Serializer):
         return value
 
     def validate_phone(self, value):
-        value = normalize_phone(value)
-
-        if not re.fullmatch(r"\+?\d{8,15}", value):
-            raise serializers.ValidationError(
-                "Введите корректный номер телефона."
-            )
+        try:
+            value = normalize_phone(value)
+        except ValueError as error:
+            raise serializers.ValidationError(str(error))
 
         if User.objects.filter(phone=value).exists():
             raise serializers.ValidationError(
@@ -67,11 +59,12 @@ class RegistrationSerializer(serializers.Serializer):
         return value
 
     def create(self, validated_data):
-        # Выбранная роль пока является только пожеланием пользователя.
-        # Права казначея предоставляются отдельно.
-        validated_data.pop("role", None)
+        role = validated_data.pop("role")
 
-        return User.objects.create_user(**validated_data)
+        return User.objects.create_user(
+            registration_role=role,
+            **validated_data
+        )
 
 
 class LoginSerializer(serializers.Serializer):
@@ -82,11 +75,7 @@ class LoginSerializer(serializers.Serializer):
     )
 
     def validate_phone(self, value):
-        value = normalize_phone(value)
-
-        if not re.fullmatch(r"\+?\d{8,15}", value):
-            raise serializers.ValidationError(
-                "Введите корректный номер телефона."
-            )
-
-        return value
+        try:
+            return normalize_phone(value)
+        except ValueError as error:
+            raise serializers.ValidationError(str(error))

@@ -8,7 +8,6 @@ import "../css/LoginPage.css";
 import "../css/SectionsPage.css";
 
 function SectionSelection() {
-
   const [hasChildren, setHasChildren] = useState(false);
 
   useEffect(() => {

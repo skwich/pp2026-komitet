@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { FormEvent, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { loginUser } from "../shared/api/auth";
@@ -14,19 +14,19 @@ function LoginPage() {
 
   const navigate = useNavigate();
 
-  async function handleSubmit() {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     setError("");
     setIsSubmitting(true);
 
     try {
-      await loginUser({
+      const response = await loginUser({
         phone,
         password,
       });
 
-      navigate("/home");
+      navigate(response.redirect_to);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Не удалось выполнить вход.",
@@ -42,24 +42,25 @@ function LoginPage() {
         <h1 className="login-title">ВХОД</h1>
 
         <div className="login-field">
-          <label className="login-label">
-            Номер телефона
-          </label>
+          <label className="login-label">Номер телефона</label>
           <input
             className="login-input"
             type="tel"
-            placeholder="Введите номер телефона"
+            placeholder="79990000000"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
+            inputMode="tel"
+            pattern="7[0-9]{10}"
+            minLength={11}
+            maxLength={11}
+            title="Введите российский номер: 7 и ещё 10 цифр"
             autoComplete="tel"
             required
           />
         </div>
 
         <div className="login-field">
-          <label className="login-label">
-            Пароль
-          </label>
+          <label className="login-label">Пароль</label>
           <input
             className="login-input"
             type="password"

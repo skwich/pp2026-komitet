@@ -25,15 +25,14 @@ function RegisterPage() {
     setIsSubmitting(true);
 
     try {
-      await registerUser({
+      const response = await registerUser({
         role,
         full_name: fullName,
         phone,
         password,
       });
 
-      // После регистрации сервер автоматически авторизует пользователя.
-      navigate("/home");
+      navigate(response.redirect_to);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Не удалось зарегистрироваться.",
@@ -51,14 +50,18 @@ function RegisterPage() {
         <div className="role-tabs">
           <button
             type="button"
-            className={role === "parent" ? "role-tab role-tab-active" : "role-tab"}
+            className={
+              role === "parent" ? "role-tab role-tab-active" : "role-tab"
+            }
             onClick={() => setRole("parent")}
           >
             Родитель
           </button>
           <button
             type="button"
-            className={role === "treasurer" ? "role-tab role-tab-active" : "role-tab"}
+            className={
+              role === "treasurer" ? "role-tab role-tab-active" : "role-tab"
+            }
             onClick={() => setRole("treasurer")}
           >
             Казначей
@@ -86,12 +89,16 @@ function RegisterPage() {
             Номер телефона
           </label>
           <input
-            id="register-phone"
             className="login-input"
             type="tel"
-            placeholder="Введите номер телефона"
+            placeholder="79990000000"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
+            inputMode="tel"
+            pattern="7[0-9]{10}"
+            minLength={11}
+            maxLength={11}
+            title="Введите российский номер: 7 и ещё 10 цифр"
             autoComplete="tel"
             required
           />
