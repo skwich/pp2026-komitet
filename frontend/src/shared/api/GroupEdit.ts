@@ -2,7 +2,6 @@ export interface ParentContact {
   id: string;
   fullName: string;
   phone: string;
-  cabinetUrl: string;
 }
 
 export interface Participant {

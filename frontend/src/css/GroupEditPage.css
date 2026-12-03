@@ -182,7 +182,6 @@
 .participants-table th:nth-child(2) { width: 24%; }
 .participants-table th:nth-child(3) { width: 25%; }
 .participants-table th:nth-child(4) { width: 24%; }
-.participants-table th:nth-child(5) { width: 8%; }
 
 .participants-table tr:last-child td {
   border-bottom: 0;
@@ -203,11 +202,6 @@
 
 .participants-table tbody tr.is-selected {
   background: #eaf1f7;
-}
-
-.participants-table td a {
-  color: #333;
-  text-decoration: underline;
 }
 
 .child-name-cell {
@@ -403,16 +397,7 @@
 }
 
 @media (max-width: 760px) {
-  .group-context {
-  min-height: 25px;
-  box-sizing: border-box;
-  padding: 5px 34px 4px;
-  background: #202020;
-  color: #aaa;
-  font-size: 12px;
-}
-
-.group-topbar {
+  .group-topbar {
     padding: 0 20px;
   }
 
@@ -436,20 +421,11 @@
   }
 }
 
-@media (max-width: 480px) {
-  .parent-editor {
-    padding: 10px;
-  }
+.participants-table td.remove-cell {
+  border-left: 1px solid #e1e1e1;
+}
 
-  .dialog-card {
-    padding: 18px 14px;
-  }
-
-  .dialog-actions {
-    flex-direction: column-reverse;
-  }
-
-  .dialog-actions button {
-    width: 100%;
-  }
+.remove-cell {
+  text-align: center !important;
+  border-left: 1px solid #e1e1e1 !important;
 }
