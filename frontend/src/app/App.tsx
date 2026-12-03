@@ -6,6 +6,7 @@ import SectionSelectionPage from "../pages/SectionSelectionPage";
 import GroupEditPage from "../pages/GroupEditPage";
 import GroupSelectionPage from "../pages/GroupSelectionPage";
 import FundraisingsPage from "../pages/FundraisingsPage";
+import NewFundraiserPage from "../pages/NewFundraiserPage";
 
 function App() {
   return (
@@ -18,6 +19,7 @@ function App() {
       <Route path="/groups" element={<GroupSelectionPage />} />
       <Route path="/groups/:groupId" element={<GroupEditPage />} />
       <Route path="/fundraisings" element={<FundraisingsPage/>} />
+      <Route path="/fundraisings/new" element={<NewFundraiserPage />} />
     </Routes>
   );
 }

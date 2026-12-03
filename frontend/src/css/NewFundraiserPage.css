@@ -1,0 +1,419 @@
+.new-fundraiser {
+  min-height: 100vh;
+  background: #f2f4f7;
+  color: #24292d;
+}
+
+.new-fundraiser-topbar {
+  display: flex;
+  align-items: center;
+  min-height: 64px;
+  box-sizing: border-box;
+  padding: 0 clamp(16px, 4.35vw, 50px);
+  border: 1px solid #c8c8c8;
+  background: #fdfdfd;
+}
+
+.new-fundraiser-topbar nav {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #6a7278;
+}
+
+.new-fundraiser-topbar a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.new-fundraiser-topbar a:first-child {
+  font-size: 1.25rem;
+}
+
+.new-fundraiser-topbar a:hover {
+  text-decoration: underline;
+}
+
+.new-fundraiser-back-chevron {
+  width: 7px;
+  height: 7px;
+  border-bottom: 1px solid currentColor;
+  border-left: 1px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.new-fundraiser-main {
+  padding: clamp(32px, 11.72vw, 135px) 16px 68px;
+}
+
+.new-fundraiser-card {
+  box-sizing: border-box;
+  max-width: 892px;
+  margin: 0 auto;
+  padding: 20px 35px 21px;
+  border: 1px solid #c8c8c8;
+  border-radius: 12px;
+  background: #fdfdfd;
+}
+
+.new-fundraiser-card h1 {
+  margin: 0 0 24px;
+  font-size: 2rem;
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.new-fundraiser-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 20px;
+}
+
+.new-fundraiser-first-row {
+  grid-template-columns: minmax(0, 1.36fr) minmax(0, 1fr);
+  gap: 22px;
+}
+
+.new-fundraiser-group-row {
+  margin-top: 11px;
+}
+
+.new-fundraiser-field {
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  min-width: 0;
+  font-size: 0.875rem;
+  line-height: 1.25;
+}
+
+.new-fundraiser-group-row .new-fundraiser-field {
+  font-size: 1rem;
+  gap: 6px;
+}
+
+.new-fundraiser-field > input,
+.new-fundraiser-select > select,
+.new-fundraiser-groups {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 8px 11px;
+  border: 1px solid #c8c8c8;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.new-fundraiser-select {
+  position: relative;
+}
+
+.new-fundraiser-select > select {
+  appearance: none;
+  padding: 8px 40px 8px 17px;
+  color: #626a70;
+}
+
+.new-fundraiser-select::after {
+  position: absolute;
+  top: 14px;
+  right: 20px;
+  width: 11px;
+  height: 11px;
+  border-right: 2px solid #aeb3b7;
+  border-bottom: 2px solid #aeb3b7;
+  transform: rotate(45deg);
+  pointer-events: none;
+  content: "";
+}
+
+.new-fundraiser-groups {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.new-fundraiser-chip {
+  max-width: 100%;
+  padding: 0 6px;
+  border: 1px solid #929292;
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 19px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.new-fundraiser-chip span {
+  margin-left: 3px;
+  color: #656565;
+}
+
+.new-fundraiser-groups select {
+  max-width: 100%;
+  border: 1px solid #ccc;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+}
+
+.new-fundraiser-modes {
+  min-inline-size: 0;
+  margin: 19px 6px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.new-fundraiser-modes legend {
+  margin-bottom: 6px;
+  padding: 0;
+}
+
+.new-fundraiser-modes .new-fundraiser-grid {
+  gap: 12px;
+}
+
+.new-fundraiser-mode {
+  display: grid;
+  align-content: start;
+  gap: 1px;
+  box-sizing: border-box;
+  min-height: 78px;
+  padding: 9px 19px 8px;
+  border: 1px solid #c8c8c8;
+  border-radius: 5px;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.new-fundraiser-mode > span:first-child,
+.new-fundraiser-roster-children label {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.new-fundraiser-mode input,
+.new-fundraiser-roster-children input {
+  margin: 0;
+  accent-color: #1d486e;
+}
+
+.new-fundraiser-mode > span:last-child,
+.new-fundraiser-roster-note {
+  color: #626a70;
+}
+
+.new-fundraiser-mode:has(input:checked) {
+  border-color: #1d486e;
+  background: #edf4fa;
+}
+
+.new-fundraiser-children {
+  margin: 22px 6px 0 0;
+}
+
+.new-fundraiser-children h2 {
+  margin: 0 0 3px;
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.new-fundraiser-roster {
+  display: grid;
+  grid-template-columns: minmax(135px, 25.25%) minmax(0, 1fr);
+  height: 165px;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid #dee1ef;
+  border-radius: 9px;
+}
+
+.new-fundraiser-roster-groups {
+  overflow: auto;
+  border-right: 1px solid #dee1ef;
+}
+
+.new-fundraiser-roster-groups button {
+  display: grid;
+  align-content: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 54px;
+  padding: 6px 16px;
+  border: 0;
+  border-bottom: 1px solid #dee1ef;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.new-fundraiser-roster-groups button:last-child {
+  border-bottom: 0;
+}
+
+.new-fundraiser-roster-groups button[aria-pressed="true"] {
+  background: #dbdcdc;
+}
+
+.new-fundraiser-roster-groups small {
+  color: #5f666b;
+  font-size: 0.75rem;
+}
+
+.new-fundraiser-roster-children {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 8px 12px;
+  overflow: auto;
+  padding: 16px 20px;
+  font-size: 0.8125rem;
+}
+
+.new-fundraiser-roster-children label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.new-fundraiser-roster-note {
+  align-self: center;
+  margin: 0;
+  padding: 12px 20px;
+  font-size: 0.875rem;
+}
+
+.new-fundraiser-roster-note a {
+  color: #1d486e;
+}
+
+.new-fundraiser-roster-empty {
+  grid-template-columns: 1fr;
+}
+
+.new-fundraiser-details {
+  margin-top: 20px;
+}
+
+.new-fundraiser-details h2 {
+  margin: 0 0 2px;
+  font-size: 1.5rem;
+  font-weight: 400;
+}
+
+.new-fundraiser-feedback {
+  margin: 12px 0 0;
+  color: #245c38;
+}
+
+.new-fundraiser-feedback[role="alert"] {
+  color: #a32929;
+}
+
+.new-fundraiser-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 27px;
+  margin-top: 22px;
+}
+
+.new-fundraiser-actions > * {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 180px;
+  min-height: 38px;
+  padding: 8px;
+  border: 0;
+  border-radius: 3px;
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.new-fundraiser-actions a {
+  background: #e7e7e7;
+  color: #545d63;
+}
+
+.new-fundraiser-actions button {
+  background: #1d486e;
+  color: #fff;
+}
+
+.new-fundraiser-actions > :hover {
+  filter: brightness(0.94);
+}
+
+.new-fundraiser-actions button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.new-fundraiser :focus-visible {
+  outline: 2px solid #1d486e;
+  outline-offset: 2px;
+}
+
+.new-fundraiser-roster :focus-visible {
+  outline-offset: -2px;
+}
+
+@media (max-width: 640px) {
+  .new-fundraiser-main {
+    padding-bottom: 32px;
+  }
+
+  .new-fundraiser-card {
+    padding: 20px 16px;
+  }
+
+  .new-fundraiser-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .new-fundraiser-modes,
+  .new-fundraiser-children {
+    margin-right: 0;
+  }
+
+  .new-fundraiser-roster {
+    grid-template-columns: minmax(106px, 35%) minmax(0, 1fr);
+  }
+
+  .new-fundraiser-roster-empty,
+  .new-fundraiser-roster-children {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .new-fundraiser-roster-groups button,
+  .new-fundraiser-roster-children,
+  .new-fundraiser-roster-note {
+    padding-inline: 8px;
+  }
+
+  .new-fundraiser-actions {
+    gap: 12px;
+  }
+
+  .new-fundraiser-actions > * {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
