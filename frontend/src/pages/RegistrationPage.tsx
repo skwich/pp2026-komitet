@@ -45,61 +45,73 @@ function RegisterPage() {
 
   return (
     <div className="login-page">
-      <h1 className="login-title">РЕГИСТРАЦИЯ</h1>
+      <form className="login-card" onSubmit={handleSubmit}>
+        <h1 className="login-title register-title">РЕГИСТРАЦИЯ</h1>
 
-      <form className="login-card register-card" onSubmit={handleSubmit}>
         <div className="role-tabs">
           <button
             type="button"
-            className={
-              role === "parent" ? "role-tab role-tab-active" : "role-tab"
-            }
+            className={role === "parent" ? "role-tab role-tab-active" : "role-tab"}
             onClick={() => setRole("parent")}
           >
             Родитель
           </button>
-
           <button
             type="button"
-            className={
-              role === "treasurer" ? "role-tab role-tab-active" : "role-tab"
-            }
+            className={role === "treasurer" ? "role-tab role-tab-active" : "role-tab"}
             onClick={() => setRole("treasurer")}
           >
             Казначей
           </button>
         </div>
 
-        <input
-          className="login-input"
-          type="text"
-          placeholder="введите ФИО"
-          value={fullName}
-          onChange={(e) => setFullName(e.target.value)}
-          autoComplete="name"
-          required
-        />
+        <div className="login-field">
+          <label className="login-label" htmlFor="register-fullname">
+            ФИО
+          </label>
+          <input
+            id="register-fullname"
+            className="login-input"
+            type="text"
+            placeholder="Введите ФИО"
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+            autoComplete="name"
+            required
+          />
+        </div>
 
-        <input
-          className="login-input"
-          type="tel"
-          placeholder="введите номер телефона"
-          value={phone}
-          onChange={(e) => setPhone(e.target.value)}
-          autoComplete="tel"
-          required
-        />
+        <div className="login-field">
+          <label className="login-label" htmlFor="register-phone">
+            Номер телефона
+          </label>
+          <input
+            id="register-phone"
+            className="login-input"
+            type="tel"
+            placeholder="Введите номер телефона"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            autoComplete="tel"
+            required
+          />
+        </div>
 
-        <input
-          className="login-input"
-          type="password"
-          placeholder="придумайте пароль"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          autoComplete="new-password"
-          minLength={8}
-          required
-        />
+        <div className="login-field">
+          <label className="login-label" htmlFor="register-password">
+            Пароль
+          </label>
+          <input
+            id="register-password"
+            className="login-input"
+            type="password"
+            placeholder="Придумайте пароль"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete="new-password"
+            required
+          />
+        </div>
 
         {error && (
           <p className="auth-error" role="alert">
@@ -108,7 +120,7 @@ function RegisterPage() {
         )}
 
         <button className="login-button" type="submit" disabled={isSubmitting}>
-          {isSubmitting ? "Регистрация..." : "Зарегистрироваться"}
+          {isSubmitting ? "Выполняется регистрация..." : "Зарегистрироваться"}
         </button>
 
         <p className="login-footer">
