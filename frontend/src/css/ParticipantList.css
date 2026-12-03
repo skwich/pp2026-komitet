@@ -1,0 +1,243 @@
+.participant-page {
+  min-height: 100vh;
+  padding-bottom: 48px;
+  box-sizing: border-box;
+  background: #f2f4f7;
+  color: #24292d;
+}
+
+.participant-topbar {
+  display: flex;
+  align-items: center;
+  min-height: 64px;
+  box-sizing: border-box;
+  padding: 12px clamp(16px, 4.35vw, 50px);
+  border: 1px solid #c8c8c8;
+  background: #fdfdfd;
+}
+
+.participant-topbar nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 7px;
+  color: #626a70;
+}
+
+.participant-topbar a {
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.participant-topbar a:first-child {
+  font-size: 1.25rem;
+}
+
+.participant-topbar a:hover {
+  text-decoration: underline;
+}
+
+.participant-chevron {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-bottom: 1px solid currentColor;
+  border-left: 1px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.participant-card {
+  box-sizing: border-box;
+  width: min(958px, calc(100% - 32px));
+  margin: clamp(32px, 7.12vw, 82px) auto 0;
+  padding: 21px 39px 24px 24px;
+  border: 1px solid #d5d5d5;
+  border-radius: 12px;
+  background: #fdfdfd;
+}
+
+.participant-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-bottom: 10px;
+}
+
+.participant-heading h1 {
+  min-width: 0;
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 400;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.participant-action {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 8px 11px;
+  border: 1px solid currentColor;
+  border-radius: 5px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.participant-action:hover {
+  background: #edf4fa;
+}
+
+.participant-action .participant-chevron {
+  border-width: 2px;
+}
+
+.participant-filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 225px));
+  gap: 12px 38px;
+  margin-bottom: 16px;
+}
+
+.participant-filters label {
+  display: grid;
+  gap: 4px;
+}
+
+.participant-filters input,
+.participant-filters select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 38px;
+  padding: 7px 14px;
+  border: 1px solid #dee1ef;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.participant-filters input::placeholder {
+  color: #626a70;
+}
+
+.participant-select {
+  position: relative;
+}
+
+.participant-select select {
+  appearance: none;
+  padding-right: 36px;
+  color: #626a70;
+}
+
+.participant-select::after {
+  position: absolute;
+  top: 9px;
+  right: 15px;
+  width: 11px;
+  height: 11px;
+  border-right: 2px solid #898f95;
+  border-bottom: 2px solid #898f95;
+  transform: rotate(45deg);
+  pointer-events: none;
+  content: "";
+}
+
+.participant-table-wrap {
+  overflow-x: auto;
+  border: 1px solid #dee1ef;
+  border-radius: 9px;
+}
+
+.participant-table {
+  width: 100%;
+  min-width: 580px;
+  border-collapse: collapse;
+  table-layout: fixed;
+  text-align: left;
+}
+
+.participant-table th,
+.participant-table td {
+  padding: 10px 16px;
+  border-bottom: 1px solid #dee1ef;
+  border-inline-end: 1px solid #dee1ef;
+  overflow-wrap: anywhere;
+}
+
+.participant-table tr > :last-child {
+  border-inline-end: 0;
+}
+
+.participant-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.participant-table thead th {
+  box-sizing: border-box;
+  height: 55px;
+  white-space: nowrap;
+}
+
+.participant-table thead th:first-child {
+  width: 34%;
+  text-align: center;
+}
+
+.participant-table thead th:nth-child(2),
+.participant-table thead th:nth-child(3) {
+  width: 22.5%;
+}
+
+.participant-table tbody tr {
+  height: 44px;
+  font-size: 0.875rem;
+}
+
+.participant-table tbody th {
+  font-weight: 400;
+}
+
+.participant-table a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+.participant-table a:hover {
+  color: #1d486e;
+}
+
+.participant-table td[colspan] {
+  text-align: center;
+  color: #626a70;
+}
+
+.participant-page :focus-visible {
+  outline: 2px solid #1d486e;
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .participant-card {
+    padding: 18px 14px;
+  }
+
+  .participant-heading {
+    flex-direction: column;
+    margin-bottom: 16px;
+  }
+
+  .participant-heading h1 {
+    font-size: 1.625rem;
+  }
+
+  .participant-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
