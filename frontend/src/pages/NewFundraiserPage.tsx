@@ -10,6 +10,9 @@ import "../css/NewFundraiserPage.css";
 
 type ChildrenResult = Participant[] | "loading" | "error";
 
+const paymentPhonePrefix = "+7 (";
+const paymentPhoneTemplate = "+7 (xxx) xxx xx-xx";
+
 const paymentModes = [
   {
     value: "before-purchases",
@@ -23,6 +26,38 @@ const paymentModes = [
   },
 ];
 
+function formatPaymentPhone(digits: string) {
+  if (!digits) return paymentPhonePrefix;
+
+  const [area, first, second, last] = [
+    digits.slice(0, 3),
+    digits.slice(3, 6),
+    digits.slice(6, 8),
+    digits.slice(8, 10),
+  ];
+
+  return paymentPhonePrefix + area + (first ? ") " + first : "") + (second ? " " + second : "") + (last ? "-" + last : "");
+}
+
+function applyPaymentPhoneMask(input: HTMLInputElement) {
+  const { value, selectionStart } = input;
+  const digits = value.replace(/\D/g, "");
+  const hasPrefix = /^\s*(?:\+7|7 \()/.test(value) || /^[78][0-9]{10}$/.test(digits);
+  const localDigits = digits.slice(hasPrefix ? 1 : 0);
+  const formatted = formatPaymentPhone(localDigits);
+
+  if (value === formatted) return;
+
+  const digitsBeforeCaret = value.slice(0, selectionStart ?? value.length).replace(/\D/g, "").length;
+  const localDigitsBeforeCaret = Math.max(0, digitsBeforeCaret - Number(hasPrefix));
+  const caret = localDigitsBeforeCaret > 0
+    ? formatPaymentPhone(localDigits.slice(0, localDigitsBeforeCaret)).length
+    : Math.min(4, formatted.length);
+
+  input.value = formatted;
+  input.setSelectionRange(caret, caret);
+}
+
 function NewFundraiserPage() {
   const [groups, setGroups] = useState<GroupSummary[]>([]);
   const [activeGroupId, setActiveGroupId] = useState("");
@@ -32,6 +67,7 @@ function NewFundraiserPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [feedback, setFeedback] = useState<{ error: boolean; message: string } | null>(null);
+  const [paymentPhone, setPaymentPhone] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -299,7 +335,55 @@ function NewFundraiserPage() {
               </label>
               <label className="new-fundraiser-field">
                 Номер телефона для оплаты
-                <input name="paymentPhone" type="tel" />
+                <span className="new-fundraiser-phone">
+                  <input
+                    name="paymentPhone"
+                    type="tel"
+                    placeholder={paymentPhoneTemplate}
+                    pattern="\+7 \([0-9]{3}\) [0-9]{3} [0-9]{2}-[0-9]{2}"
+                    title="Введите номер в формате +7 (xxx) xxx xx-xx"
+                    onFocus={(event) => {
+                      const input = event.currentTarget;
+                      if (input.value) return;
+                      input.value = paymentPhonePrefix;
+                      setPaymentPhone(input.value);
+                    }}
+                    onClick={(event) => {
+                      const input = event.currentTarget;
+                      if (input.value === paymentPhonePrefix) {
+                        input.setSelectionRange(paymentPhonePrefix.length, paymentPhonePrefix.length);
+                      }
+                    }}
+                    onChange={(event) => {
+                      applyPaymentPhoneMask(event.currentTarget);
+                      setPaymentPhone(event.currentTarget.value);
+                    }}
+                    onPaste={(event) => {
+                      const input = event.currentTarget;
+                      if (input.value !== paymentPhonePrefix) return;
+                      event.preventDefault();
+                      input.value = event.clipboardData.getData("text");
+                      applyPaymentPhoneMask(input);
+                      setPaymentPhone(input.value);
+                    }}
+                    onBlur={(event) => {
+                      if (event.currentTarget.value !== paymentPhonePrefix) return;
+                      event.currentTarget.value = "";
+                      setPaymentPhone("");
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" && event.currentTarget.value === paymentPhonePrefix) {
+                        event.currentTarget.value = "";
+                        setPaymentPhone("");
+                      }
+                    }}
+                  />
+                  {paymentPhone && (
+                    <span className="new-fundraiser-phone-mask" aria-hidden="true">
+                      <span>{paymentPhone}</span>{paymentPhoneTemplate.slice(paymentPhone.length)}
+                    </span>
+                  )}
+                </span>
               </label>
               <label className="new-fundraiser-field">
                 Банк
