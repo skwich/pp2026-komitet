@@ -1,11 +1,54 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
+import { fundraisingsApi } from "../shared/api/Fundraisings";
+import type { FundraisingSummary } from "../shared/api/Fundraisings";
 import "../css/FundraisingsPage.css";
 
-const fundraisingTypes = ["Фонд класса", "Целевой сбор", "Глобальный сбор"];
-const fundraisingStatuses = ["Идет сбор", "Закрыт"];
+const fundraisingTypeLabels = {
+  "class-fund": "Фонд класса",
+  targeted: "Целевой сбор",
+  global: "Глобальный сбор",
+} satisfies Record<FundraisingSummary["fundraiserType"], string>;
+
+const fundraisingStatusLabels = {
+  active: "Идет сбор",
+  closed: "Закрыт",
+} satisfies Record<FundraisingSummary["status"], string>;
+
+type FundraisingsResult =
+  | { status: "loading" }
+  | { status: "error" }
+  | { status: "loaded"; fundraisings: FundraisingSummary[] };
 
 function FundraisingsPage() {
+  const [result, setResult] = useState<FundraisingsResult>({ status: "loading" });
+  const [type, setType] = useState("");
+  const [status, setStatus] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void fundraisingsApi.list(controller.signal).then(
+      (fundraisings) => {
+        if (!controller.signal.aborted) setResult({ status: "loaded", fundraisings });
+      },
+      () => {
+        if (!controller.signal.aborted) setResult({ status: "error" });
+      },
+    );
+    return () => controller.abort();
+  }, []);
+
+  const fundraisings = result.status === "loaded" ? result.fundraisings : [];
+  const visibleFundraisings = fundraisings.filter((fundraising) =>
+    (!type || fundraising.fundraiserType === type) && (!status || fundraising.status === status),
+  );
+
+  let message = "По выбранным фильтрам сборов нет.";
+  if (result.status === "loading") message = "Загружаем сборы…";
+  else if (result.status === "error") message = "Не удалось загрузить сборы.";
+  else if (fundraisings.length === 0) message = "Сборов пока нет.";
+
   return (
     <div className="fundraisings-page">
       <header className="fundraisings-topbar">
@@ -26,18 +69,22 @@ function FundraisingsPage() {
           <label>
             Тип
             <span className="fundraisings-select">
-              <select defaultValue="">
+              <select value={type} onChange={(event) => setType(event.currentTarget.value)}>
                 <option value="">Все</option>
-                {fundraisingTypes.map((option) => <option key={option}>{option}</option>)}
+                {Object.entries(fundraisingTypeLabels).map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
               </select>
             </span>
           </label>
           <label>
             Статус
             <span className="fundraisings-select">
-              <select defaultValue="">
+              <select value={status} onChange={(event) => setStatus(event.currentTarget.value)}>
                 <option value="">Все</option>
-                {fundraisingStatuses.map((option) => <option key={option}>{option}</option>)}
+                {Object.entries(fundraisingStatusLabels).map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
               </select>
             </span>
           </label>
@@ -57,9 +104,22 @@ function FundraisingsPage() {
               </tr>
             </thead>
             <tbody>
-              <tr>
-                <td colSpan={7}>Сборов пока нет.</td>
-              </tr>
+              {visibleFundraisings.map((fundraising) => (
+                <tr key={fundraising.id}>
+                  <th scope="row">{fundraising.name}</th>
+                  <td>{fundraisingTypeLabels[fundraising.fundraiserType] ?? fundraising.fundraiserType}</td>
+                  <td>{fundraising.dueDate.split("-").reverse().join(".")}</td>
+                  <td>{fundraisingStatusLabels[fundraising.status] ?? fundraising.status}</td>
+                  <td>{fundraising.collected ?? "—"}</td>
+                  <td>{fundraising.spent ?? "—"}</td>
+                  <td>{fundraising.balance ?? "—"}</td>
+                </tr>
+              ))}
+              {visibleFundraisings.length === 0 && (
+                <tr>
+                  <td colSpan={7}><span role="status">{message}</span></td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
