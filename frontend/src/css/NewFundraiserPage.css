@@ -63,6 +63,13 @@
   line-height: 1.25;
 }
 
+.new-fundraiser-fields {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
 .new-fundraiser-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
