@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { SubmitEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import { fundraisingsApi } from "../shared/api/Fundraisings";
 import { groupParticipantsApi } from "../shared/api/GroupEdit";
@@ -60,6 +60,7 @@ function applyPaymentPhoneMask(input: HTMLInputElement) {
 }
 
 function NewFundraiserPage() {
+  const navigate = useNavigate();
   const [groups, setGroups] = useState<GroupSummary[]>([]);
   const [activeGroupId, setActiveGroupId] = useState("");
   const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>([]);
@@ -202,12 +203,7 @@ function NewFundraiserPage() {
         paymentPhone: field("paymentPhone"),
         bank: field("bank"),
       });
-      form.reset();
-      setSelectedGroupIds([]);
-      setActiveGroupId("");
-      setExcludedChildren({});
-      setPaymentPhone("");
-      setFeedback({ error: false, message: "Сбор создан." });
+      void navigate("/fundraisings", { replace: true });
     } catch (error) {
       const message = error instanceof Error ? error.message : "";
       setFeedback({ error: true, message: message ? `Не удалось создать сбор. ${message}` : "Не удалось создать сбор." });
