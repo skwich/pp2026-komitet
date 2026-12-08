@@ -3,13 +3,12 @@ import type { SubmitEvent } from "react";
 import { Link } from "react-router-dom";
 
 import { groupParticipantsApi } from "../shared/api/GroupEdit";
-import type { GroupData } from "../shared/api/GroupEdit";
+import type { Participant } from "../shared/api/GroupEdit";
 import { groupsApi } from "../shared/api/GroupsList";
+import type { GroupSummary } from "../shared/api/GroupsList";
 import "../css/NewFundraiserPage.css";
 
-interface FundraiserGroup extends GroupData {
-  id: string;
-}
+type ChildrenResult = Participant[] | "loading" | "error";
 
 const paymentModes = [
   {
@@ -25,9 +24,10 @@ const paymentModes = [
 ];
 
 function NewFundraiserPage() {
-  const [groups, setGroups] = useState<FundraiserGroup[]>([]);
+  const [groups, setGroups] = useState<GroupSummary[]>([]);
   const [activeGroupId, setActiveGroupId] = useState("");
   const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>([]);
+  const [childrenByGroup, setChildrenByGroup] = useState<Record<string, ChildrenResult | undefined>>({});
   const [excludedChildren, setExcludedChildren] = useState<Record<string, string[]>>({});
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -38,18 +38,8 @@ function NewFundraiserPage() {
 
     async function loadGroups() {
       try {
-        const summaries = await groupsApi.getGroups();
-        const loaded = await Promise.all(
-          summaries.map(async ({ id }) => ({
-            ...await groupParticipantsApi.getGroup(id),
-            id,
-          })),
-        );
-        if (!active) return;
-
-        setGroups(loaded);
-        setSelectedGroupIds(loaded.map(({ id }) => id));
-        setActiveGroupId(loaded[0]?.id ?? "");
+        const treasurerGroups = await groupsApi.getGroups();
+        if (active) setGroups(treasurerGroups);
       } catch {
         if (active) setLoadError(true);
       } finally {
@@ -65,10 +55,20 @@ function NewFundraiserPage() {
 
   const selectedGroups = groups.filter(({ id }) => selectedGroupIds.includes(id));
   const availableGroups = groups.filter(({ id }) => !selectedGroupIds.includes(id));
-  const activeGroup = selectedGroups.find(({ id }) => id === activeGroupId);
+  const activeChildren = childrenByGroup[activeGroupId];
 
-  function includedCount(group: FundraiserGroup) {
-    return group.participants.length - (excludedChildren[group.id]?.length ?? 0);
+  function includedCount(groupId: string, children: Participant[]) {
+    return children.filter(({ id }) => !excludedChildren[groupId]?.includes(id)).length;
+  }
+
+  async function loadChildren(groupId: string) {
+    setChildrenByGroup((current) => ({ ...current, [groupId]: "loading" }));
+    try {
+      const { participants } = await groupParticipantsApi.getGroup(groupId);
+      setChildrenByGroup((current) => ({ ...current, [groupId]: participants }));
+    } catch {
+      setChildrenByGroup((current) => ({ ...current, [groupId]: "error" }));
+    }
   }
 
   function addGroup(id: string) {
@@ -77,6 +77,7 @@ function NewFundraiserPage() {
     setSelectedGroupIds((current) => [...current, id]);
     setActiveGroupId(id);
     setFeedback(null);
+    if (!childrenByGroup[id] || childrenByGroup[id] === "error") void loadChildren(id);
   }
 
   function removeGroup(id: string) {
@@ -109,12 +110,40 @@ function NewFundraiserPage() {
       return;
     }
 
-    if (!selectedGroups.some((group) => includedCount(group) > 0)) {
+    if (loadError) {
+      setFeedback({ error: true, message: "Не удалось загрузить группы." });
+      return;
+    }
+
+    if (selectedGroups.length === 0) {
+      setFeedback({
+        error: true,
+        message: groups.length > 0 ? "Выберите хотя бы одну группу." : "У вас нет групп для выбора.",
+      });
+      return;
+    }
+
+    const groupsWithChildren = selectedGroups.flatMap(({ id }) => {
+      const children = childrenByGroup[id];
+      return Array.isArray(children) ? [{ id, children }] : [];
+    });
+
+    if (groupsWithChildren.length !== selectedGroups.length) {
+      setFeedback({
+        error: true,
+        message: selectedGroups.some(({ id }) => childrenByGroup[id] === "error")
+          ? "Не удалось загрузить детей одной или нескольких групп."
+          : "Дождитесь загрузки списка детей.",
+      });
+      return;
+    }
+
+    if (!groupsWithChildren.some(({ id, children }) => includedCount(id, children) > 0)) {
       setFeedback({ error: true, message: "Включите в сбор хотя бы одного ребёнка." });
       return;
     }
 
-    setFeedback({ error: false, message: "Поля заполнены." });
+    setFeedback({ error: false, message: "Сохранение сборов пока недоступно." });
   }
 
   return (
@@ -146,8 +175,8 @@ function NewFundraiserPage() {
             <label className="new-fundraiser-field">
               Тип сбора
               <span className="new-fundraiser-select">
-                <select name="fundraiserType">
-                  <option value="all">Все</option>
+                <select name="fundraiserType" defaultValue="" required>
+                  <option value="" disabled>Выберите тип сбора</option>
                   <option value="class-fund">Фонд класса</option>
                   <option value="targeted">Целевой сбор</option>
                   <option value="global">Глобальный сбор</option>
@@ -158,6 +187,9 @@ function NewFundraiserPage() {
             <div className="new-fundraiser-field">
               <span id="new-fundraiser-groups-label">Группа</span>
               <div className="new-fundraiser-groups" role="group" aria-labelledby="new-fundraiser-groups-label">
+                {loading && <span role="status">Загружаем группы…</span>}
+                {loadError && <span role="alert">Не удалось загрузить группы.</span>}
+                {!loading && !loadError && groups.length === 0 && <span aria-label="Нет групп">—</span>}
                 {selectedGroups.map((group) => (
                   <button
                     className="new-fundraiser-chip"
@@ -201,43 +233,50 @@ function NewFundraiserPage() {
             {selectedGroups.length > 0 ? (
               <div className="new-fundraiser-roster">
                 <div className="new-fundraiser-roster-groups" role="group" aria-label="Группы детей">
-                  {selectedGroups.map((group) => (
-                    <button
-                      key={group.id}
-                      type="button"
-                      aria-pressed={group.id === activeGroupId}
-                      onClick={() => setActiveGroupId(group.id)}
-                    >
-                      {group.name ? `Группа ${group.name}` : "Группа без названия"}
-                      <small>Включено: {includedCount(group)} из {group.participants.length}</small>
-                    </button>
-                  ))}
+                  {selectedGroups.map((group) => {
+                    const children = childrenByGroup[group.id];
+                    return (
+                      <button
+                        key={group.id}
+                        type="button"
+                        aria-pressed={group.id === activeGroupId}
+                        onClick={() => setActiveGroupId(group.id)}
+                      >
+                        {group.name ? `Группа ${group.name}` : "Группа без названия"}
+                        {Array.isArray(children) && (
+                          <small>Включено: {includedCount(group.id, children)} из {children.length}</small>
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
-                {activeGroup && activeGroup.participants.length > 0 ? (
+                {Array.isArray(activeChildren) && activeChildren.length > 0 ? (
                   <div className="new-fundraiser-roster-children">
-                    {activeGroup.participants.map((child) => (
+                    {activeChildren.map((child) => (
                       <label key={child.id}>
                         <input
                           type="checkbox"
-                          checked={!excludedChildren[activeGroup.id]?.includes(child.id)}
-                          onChange={(event) => toggleChild(activeGroup.id, child.id, event.target.checked)}
+                          checked={!excludedChildren[activeGroupId]?.includes(child.id)}
+                          onChange={(event) => toggleChild(activeGroupId, child.id, event.target.checked)}
                         />
                         {child.childName}
                       </label>
                     ))}
                   </div>
                 ) : (
-                  <p className="new-fundraiser-roster-note">В этой группе пока нет детей.</p>
+                  <p className="new-fundraiser-roster-note" role="status">
+                    {activeChildren === "error" && "Не удалось загрузить детей этой группы."}
+                    {activeChildren === "loading" && "Загружаем детей…"}
+                    {Array.isArray(activeChildren) && "В этой группе пока нет детей."}
+                  </p>
                 )}
               </div>
             ) : (
               <div className="new-fundraiser-roster new-fundraiser-roster-empty">
                 <p className="new-fundraiser-roster-note">
-                  {loading && "Загружаем группы…"}
-                  {loadError && "Не удалось загрузить группы."}
-                  {!loading && !loadError && (groups.length > 0
-                    ? "Добавьте группу, чтобы выбрать детей."
-                    : <>Добавьте группу и детей в разделе <Link to="/groups">«Группы»</Link>.</>)}
+                  {!loading && !loadError && groups.length > 0
+                    ? "Выберите группу, чтобы увидеть список детей."
+                    : "—"}
                 </p>
               </div>
             )}
