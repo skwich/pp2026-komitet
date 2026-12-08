@@ -155,16 +155,6 @@
   color: #656565;
 }
 
-.new-fundraiser-groups select {
-  max-width: 100%;
-  border: 1px solid #ccc;
-  border-radius: 3px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: 0.875rem;
-}
-
 .new-fundraiser-modes {
   min-inline-size: 0;
   margin: 19px 6px 0 0;

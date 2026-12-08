@@ -184,32 +184,36 @@ function NewFundraiserPage() {
               </span>
             </label>
 
-            <div className="new-fundraiser-field">
+            <div className="new-fundraiser-field" role="group" aria-labelledby="new-fundraiser-groups-label">
               <span id="new-fundraiser-groups-label">Группа</span>
-              <div className="new-fundraiser-groups" role="group" aria-labelledby="new-fundraiser-groups-label">
-                {loading && <span role="status">Загружаем группы…</span>}
-                {loadError && <span role="alert">Не удалось загрузить группы.</span>}
-                {!loading && !loadError && groups.length === 0 && <span aria-label="Нет групп">—</span>}
-                {selectedGroups.map((group) => (
-                  <button
-                    className="new-fundraiser-chip"
-                    key={group.id}
-                    type="button"
-                    aria-label={`Убрать группу «${group.name || "Без названия"}»`}
-                    onClick={() => removeGroup(group.id)}
-                  >
-                    {group.name || "Без названия"} <span aria-hidden="true">×</span>
-                  </button>
-                ))}
-                {availableGroups.length > 0 && (
+              {availableGroups.length > 0 && (
+                <span className="new-fundraiser-select">
                   <select aria-label="Добавить группу" value="" onChange={(event) => addGroup(event.target.value)}>
                     <option value="" disabled>Добавить группу</option>
                     {availableGroups.map((group) => (
                       <option key={group.id} value={group.id}>{group.name || "Без названия"}</option>
                     ))}
                   </select>
-                )}
-              </div>
+                </span>
+              )}
+              {(groups.length === 0 || selectedGroups.length > 0) && (
+                <div className="new-fundraiser-groups">
+                  {loading && <span role="status">Загружаем группы…</span>}
+                  {loadError && <span role="alert">Не удалось загрузить группы.</span>}
+                  {!loading && !loadError && groups.length === 0 && <span aria-label="Нет групп">—</span>}
+                  {selectedGroups.map((group) => (
+                    <button
+                      className="new-fundraiser-chip"
+                      key={group.id}
+                      type="button"
+                      aria-label={`Убрать группу «${group.name || "Без названия"}»`}
+                      onClick={() => removeGroup(group.id)}
+                    >
+                      {group.name || "Без названия"} <span aria-hidden="true">×</span>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 
