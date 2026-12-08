@@ -63,6 +63,13 @@
   line-height: 1.25;
 }
 
+.new-fundraiser-fields {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
 .new-fundraiser-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -93,6 +100,7 @@
 }
 
 .new-fundraiser-field > input,
+.new-fundraiser-phone > input,
 .new-fundraiser-select > select,
 .new-fundraiser-groups {
   box-sizing: border-box;
@@ -105,6 +113,25 @@
   background: transparent;
   color: inherit;
   font: inherit;
+}
+
+.new-fundraiser-phone {
+  position: relative;
+}
+
+.new-fundraiser-phone-mask {
+  position: absolute;
+  inset: 0 12px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  color: #626a70;
+  white-space: pre;
+  pointer-events: none;
+}
+
+.new-fundraiser-phone-mask > span {
+  visibility: hidden;
 }
 
 .new-fundraiser-select {
@@ -153,16 +180,6 @@
 .new-fundraiser-chip span {
   margin-left: 3px;
   color: #656565;
-}
-
-.new-fundraiser-groups select {
-  max-width: 100%;
-  border: 1px solid #ccc;
-  border-radius: 3px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: 0.875rem;
 }
 
 .new-fundraiser-modes {
