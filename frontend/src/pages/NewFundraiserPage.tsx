@@ -148,6 +148,9 @@ function NewFundraiserPage() {
               <span className="new-fundraiser-select">
                 <select name="fundraiserType">
                   <option value="all">Все</option>
+                  <option value="class-fund">Фонд класса</option>
+                  <option value="targeted">Целевой сбор</option>
+                  <option value="global">Глобальный сбор</option>
                 </select>
               </span>
             </label>
