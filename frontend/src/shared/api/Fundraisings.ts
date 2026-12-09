@@ -24,7 +24,7 @@ export interface FundraisingSummary {
   name: string;
   dueDate: string;
   fundraiserType: "class-fund" | "targeted" | "global";
-  status: "active" | "closed";
+  status: "draft" | "active" | "closed";
   collected: number | null;
   spent: number | null;
   balance: number | null;

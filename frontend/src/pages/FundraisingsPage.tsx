@@ -12,7 +12,8 @@ const fundraisingTypeLabels = {
 } satisfies Record<FundraisingSummary["fundraiserType"], string>;
 
 const fundraisingStatusLabels = {
-  active: "Идет сбор",
+  draft: "Черновик",
+  active: "Идёт сбор",
   closed: "Закрыт",
 } satisfies Record<FundraisingSummary["status"], string>;
 
@@ -22,7 +23,9 @@ type FundraisingsResult =
   | { status: "loaded"; fundraisings: FundraisingSummary[] };
 
 function FundraisingsPage() {
-  const [result, setResult] = useState<FundraisingsResult>({ status: "loading" });
+  const [result, setResult] = useState<FundraisingsResult>({
+    status: "loading",
+  });
   const [type, setType] = useState("");
   const [status, setStatus] = useState("");
 
@@ -30,7 +33,8 @@ function FundraisingsPage() {
     const controller = new AbortController();
     void fundraisingsApi.list(controller.signal).then(
       (fundraisings) => {
-        if (!controller.signal.aborted) setResult({ status: "loaded", fundraisings });
+        if (!controller.signal.aborted)
+          setResult({ status: "loaded", fundraisings });
       },
       () => {
         if (!controller.signal.aborted) setResult({ status: "error" });
@@ -40,8 +44,10 @@ function FundraisingsPage() {
   }, []);
 
   const fundraisings = result.status === "loaded" ? result.fundraisings : [];
-  const visibleFundraisings = fundraisings.filter((fundraising) =>
-    (!type || fundraising.fundraiserType === type) && (!status || fundraising.status === status),
+  const visibleFundraisings = fundraisings.filter(
+    (fundraising) =>
+      (!type || fundraising.fundraiserType === type) &&
+      (!status || fundraising.status === status),
   );
 
   let message = "По выбранным фильтрам сборов нет.";
@@ -62,17 +68,24 @@ function FundraisingsPage() {
       <main className="fundraisings-card">
         <div className="fundraisings-heading">
           <h1>Сборы</h1>
-          <Link className="fundraisings-create" to="/fundraisings/new">Создать сбор</Link>
+          <Link className="fundraisings-create" to="/fundraisings/new">
+            Создать сбор
+          </Link>
         </div>
 
         <div className="fundraisings-filters">
           <label>
             Тип
             <span className="fundraisings-select">
-              <select value={type} onChange={(event) => setType(event.currentTarget.value)}>
+              <select
+                value={type}
+                onChange={(event) => setType(event.currentTarget.value)}
+              >
                 <option value="">Все</option>
                 {Object.entries(fundraisingTypeLabels).map(([value, label]) => (
-                  <option key={value} value={value}>{label}</option>
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
                 ))}
               </select>
             </span>
@@ -80,17 +93,29 @@ function FundraisingsPage() {
           <label>
             Статус
             <span className="fundraisings-select">
-              <select value={status} onChange={(event) => setStatus(event.currentTarget.value)}>
+              <select
+                value={status}
+                onChange={(event) => setStatus(event.currentTarget.value)}
+              >
                 <option value="">Все</option>
-                {Object.entries(fundraisingStatusLabels).map(([value, label]) => (
-                  <option key={value} value={value}>{label}</option>
-                ))}
+                {Object.entries(fundraisingStatusLabels).map(
+                  ([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ),
+                )}
               </select>
             </span>
           </label>
         </div>
 
-        <div className="fundraisings-table-wrap" role="region" aria-label="Таблица сборов" tabIndex={0}>
+        <div
+          className="fundraisings-table-wrap"
+          role="region"
+          aria-label="Таблица сборов"
+          tabIndex={0}
+        >
           <table className="fundraisings-table">
             <thead>
               <tr>
@@ -106,10 +131,22 @@ function FundraisingsPage() {
             <tbody>
               {visibleFundraisings.map((fundraising) => (
                 <tr key={fundraising.id}>
-                  <th scope="row">{fundraising.name}</th>
-                  <td>{fundraisingTypeLabels[fundraising.fundraiserType] ?? fundraising.fundraiserType}</td>
+                  <th scope="row">
+                    <Link
+                      to={`/fundraisings/${encodeURIComponent(fundraising.id)}`}
+                    >
+                      {fundraising.name}
+                    </Link>
+                  </th>
+                  <td>
+                    {fundraisingTypeLabels[fundraising.fundraiserType] ??
+                      fundraising.fundraiserType}
+                  </td>
                   <td>{fundraising.dueDate.split("-").reverse().join(".")}</td>
-                  <td>{fundraisingStatusLabels[fundraising.status] ?? fundraising.status}</td>
+                  <td>
+                    {fundraisingStatusLabels[fundraising.status] ??
+                      fundraising.status}
+                  </td>
                   <td>{fundraising.collected ?? "—"}</td>
                   <td>{fundraising.spent ?? "—"}</td>
                   <td>{fundraising.balance ?? "—"}</td>
@@ -117,7 +154,9 @@ function FundraisingsPage() {
               ))}
               {visibleFundraisings.length === 0 && (
                 <tr>
-                  <td colSpan={7}><span role="status">{message}</span></td>
+                  <td colSpan={7}>
+                    <span role="status">{message}</span>
+                  </td>
                 </tr>
               )}
             </tbody>

@@ -1,56 +1,95 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 
-import { groupParticipantsApi } from "../shared/api/GroupEdit";
-import type { Participant } from "../shared/api/GroupEdit";
+import * as API from "../shared/api/FundraisingCard";
 import "../css/ParticipantList.css";
-
-type GroupResult =
-  | { groupId: string; participants: Participant[] }
-  | { groupId: string; error: true };
 
 function useFundraiserLinks() {
   const { fundraiserId = "" } = useParams();
-  const [params] = useSearchParams();
-  const groupId = params.get("groupId")?.trim() ?? "";
-  const query = groupId ? `?${new URLSearchParams({ groupId })}` : "";
+  const [fundraiserName, setFundraiserName] = useState(`Сбор ${fundraiserId}`);
+
+  useEffect(() => {
+    if (!fundraiserId) return;
+
+    let active = true;
+    setFundraiserName(`Сбор ${fundraiserId}`);
+    API.getFundraising(fundraiserId).then(
+      (fundraising) => {
+        if (active) setFundraiserName(fundraising.title);
+      },
+      () => undefined,
+    );
+    return () => {
+      active = false;
+    };
+  }, [fundraiserId]);
+
   const fundraiserPath = `/fundraisings/${encodeURIComponent(fundraiserId)}`;
   const participantsPath = `${fundraiserPath}/participants`;
 
   return {
-    fundraiserName: `Сбор ${fundraiserId}`,
-    groupId,
-    cardHref: fundraiserPath + query,
-    listHref: participantsPath + query,
-    participantHref: (id: string) => `${participantsPath}/${encodeURIComponent(id)}${query}`,
+    fundraiserId,
+    fundraiserName,
+    cardHref: fundraiserPath,
+    listHref: participantsPath,
+    participantHref: (id: string) =>
+      `${participantsPath}/${encodeURIComponent(id)}`,
   };
 }
 
-function useGroupParticipants(groupId: string) {
-  const [result, setResult] = useState<GroupResult | null>(null);
+type ParticipantsState =
+  | { fundraiserId: string; status: "loading" }
+  | { fundraiserId: string; status: "error" }
+  | {
+      fundraiserId: string;
+      status: "loaded";
+      data: API.Page<API.FundraisingParticipant>;
+    };
+
+function useFundraisingParticipants(
+  fundraiserId: string,
+  page: number,
+): {
+  participants?: API.FundraisingParticipant[];
+  count?: number;
+  message?: string;
+} {
+  const [result, setResult] = useState<ParticipantsState | null>(null);
 
   useEffect(() => {
-    if (!groupId) return;
+    if (!fundraiserId) return;
 
     let active = true;
-    groupParticipantsApi.getGroup(groupId).then(
-      ({ participants }) => {
-        if (active) setResult({ groupId, participants });
+    setResult({ fundraiserId, status: "loading" });
+    API.getParticipants(fundraiserId, page).then(
+      (data) => {
+        if (active) setResult({ fundraiserId, status: "loaded", data });
       },
       () => {
-        if (active) setResult({ groupId, error: true });
+        if (active) setResult({ fundraiserId, status: "error" });
       },
     );
     return () => {
       active = false;
     };
-  }, [groupId]);
+  }, [fundraiserId, page]);
 
-  if (!groupId) return { message: "Группа не указана." };
-  if (result?.groupId !== groupId) return { message: "Загружаем участников…" };
-  if ("error" in result) return { message: "Не удалось загрузить участников." };
-  return { participants: result.participants };
+  if (!fundraiserId) return { message: "Не указан идентификатор сбора." };
+  if (
+    !result ||
+    result.fundraiserId !== fundraiserId ||
+    result.status === "loading"
+  ) {
+    return { message: "Загружаем участников…" };
+  }
+  if (result.status === "error") {
+    return { message: "Не удалось загрузить участников." };
+  }
+  return {
+    participants: result.data.results,
+    count: result.data.count,
+  };
 }
 
 interface ParticipantPageLayoutProps {
@@ -96,17 +135,26 @@ function ParticipantPageLayout({
   );
 }
 
+function formatMoney(value: string | null): string {
+  if (value === null) return "—";
+  return Number(value).toLocaleString("ru-RU", { maximumFractionDigits: 2 });
+}
+
 function ParticipantList() {
-  const { fundraiserName, groupId, cardHref, participantHref } = useFundraiserLinks();
-  const { participants, message } = useGroupParticipants(groupId);
+  const { fundraiserId, fundraiserName, cardHref, participantHref } =
+    useFundraiserLinks();
   const [search, setSearch] = useState("");
-  const query = search.trim().toLocaleLowerCase("ru-RU");
-  const matches = (participants ?? []).filter(({ childName }) =>
-    childName.toLocaleLowerCase("ru-RU").includes(query),
+  const [page, setPage] = useState(1);
+  const { participants, count, message } = useFundraisingParticipants(
+    fundraiserId,
+    page,
   );
-  const emptyMessage = message ?? (participants?.length === 0
-    ? "В группе пока нет участников."
-    : "По вашему запросу ничего не найдено.");
+
+  const query = search.trim().toLocaleLowerCase("ru-RU");
+  const matches = (participants ?? []).filter(({ child_name }) =>
+    child_name.toLocaleLowerCase("ru-RU").includes(query),
+  );
+  const totalPages = Math.max(1, Math.ceil((count ?? 0) / API.PAGE_SIZE));
 
   return (
     <ParticipantPageLayout
@@ -122,22 +170,20 @@ function ParticipantList() {
             type="search"
             placeholder="Введите имя"
             value={search}
-            onChange={(event) => setSearch(event.currentTarget.value)}
+            onChange={(event) => {
+              setSearch(event.currentTarget.value);
+              setPage(1);
+            }}
           />
-        </label>
-        <label>
-          Остаток долга
-          <span className="participant-select">
-            <select defaultValue="all">
-              <option value="all">Все</option>
-              <option value="with-debt" disabled>Есть долг</option>
-              <option value="without-debt" disabled>Без долга</option>
-            </select>
-          </span>
         </label>
       </div>
 
-      <div className="participant-table-wrap" role="region" aria-label="Таблица участников" tabIndex={0}>
+      <div
+        className="participant-table-wrap"
+        role="region"
+        aria-label="Таблица участников"
+        tabIndex={0}
+      >
         <table className="participant-table">
           <thead>
             <tr>
@@ -148,22 +194,53 @@ function ParticipantList() {
             </tr>
           </thead>
           <tbody>
-            {matches.map(({ id, childName }) => (
-              <tr key={id}>
-                <th scope="row"><Link to={participantHref(id)}>{childName}</Link></th>
-                <td>—</td>
-                <td>—</td>
-                <td>—</td>
+            {matches.map((participant) => (
+              <tr key={participant.id}>
+                <th scope="row">
+                  <Link to={participantHref(participant.id)}>
+                    {participant.child_name}
+                  </Link>
+                </th>
+                <td>{formatMoney(participant.accrued)}</td>
+                <td>{formatMoney(participant.paid)}</td>
+                <td>{formatMoney(participant.remaining)}</td>
               </tr>
             ))}
             {matches.length === 0 && (
               <tr>
-                <td colSpan={4}><span role="status">{emptyMessage}</span></td>
+                <td colSpan={4}>
+                  <span role="status">
+                    {message ??
+                      (query
+                        ? "По вашему запросу ничего не найдено."
+                        : "В этом сборе пока нет участников.")}
+                  </span>
+                </td>
               </tr>
             )}
           </tbody>
         </table>
       </div>
+
+      {totalPages > 1 && (
+        <div className="fc-pager" aria-label="Страницы списка участников">
+          <button
+            disabled={page <= 1}
+            onClick={() => setPage((current) => current - 1)}
+          >
+            ‹
+          </button>
+          <span>
+            {page} / {totalPages}
+          </span>
+          <button
+            disabled={page >= totalPages}
+            onClick={() => setPage((current) => current + 1)}
+          >
+            ›
+          </button>
+        </div>
+      )}
     </ParticipantPageLayout>
   );
 }
@@ -184,20 +261,24 @@ export function FundraiserCardPlaceholder() {
 }
 
 export function ParticipantCardPlaceholder() {
-  const { participantId } = useParams();
-  const { fundraiserName, groupId, cardHref, listHref } = useFundraiserLinks();
-  const { participants, message } = useGroupParticipants(groupId);
+  const { fundraiserId, fundraiserName, cardHref, listHref } =
+    useFundraiserLinks();
+  const { participantId = "" } = useParams();
+  const { participants, message } = useFundraisingParticipants(fundraiserId, 1);
   const participant = participants?.find(({ id }) => id === participantId);
 
   return (
     <ParticipantPageLayout
-      title={participant?.childName ?? "Карточка ребёнка"}
+      title={participant?.child_name ?? "Карточка ребёнка"}
       fundraiserName={fundraiserName}
       cardHref={cardHref}
       action={{ href: listHref, label: "Список участников" }}
     >
       <p role="status">
-        {message ?? (participant ? "Карточка ребёнка в разработке." : "Ребёнок в этой группе не найден.")}
+        {message ??
+          (participant
+            ? "Карточка ребёнка в разработке."
+            : "Участник этого сбора не найден.")}
       </p>
     </ParticipantPageLayout>
   );

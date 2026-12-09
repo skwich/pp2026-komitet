@@ -13,6 +13,7 @@ class Fundraising(models.Model):
     ]
 
     STATUS_CHOICES = [
+        ("draft", "Черновик"),
         ("active", "Идёт сбор"),
         ("closed", "Закрыт"),
     ]
@@ -42,7 +43,7 @@ class Fundraising(models.Model):
         "Статус",
         max_length=20,
         choices=STATUS_CHOICES,
-        default="active",
+        default="draft",
     )
 
     due_date = models.DateField(
@@ -107,7 +108,8 @@ class Fundraising(models.Model):
 
     published_at = models.DateTimeField(
         "Дата публикации",
-        auto_now_add=True,
+        null=True,
+        blank=True,
     )
 
     closed_at = models.DateTimeField(

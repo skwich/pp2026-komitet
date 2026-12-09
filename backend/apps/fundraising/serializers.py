@@ -1,5 +1,3 @@
-import re
-
 from rest_framework import serializers
 
 from apps.accounts.phone import normalize_phone
@@ -114,6 +112,8 @@ class FundraisingCreateSerializer(serializers.Serializer):
 
 
 class FundraisingSummarySerializer(serializers.ModelSerializer):
+    """Данные для таблицы «Сборы». Финансы пока не ведутся."""
+
     id = serializers.CharField(read_only=True)
 
     dueDate = serializers.DateField(
@@ -145,13 +145,65 @@ class FundraisingSummarySerializer(serializers.ModelSerializer):
         )
 
     def get_collected(self, obj):
-        # Подключим после реализации взносов.
         return None
 
     def get_spent(self, obj):
-        # Подключим после реализации расходов.
         return None
 
     def get_balance(self, obj):
-        # Подключим после реализации финансового учёта.
         return None
+
+
+class FundraisingCardSerializer(serializers.ModelSerializer):
+    """Данные для карточки конкретного сбора."""
+
+    id = serializers.IntegerField(read_only=True)
+    title = serializers.CharField(source="name", read_only=True)
+    accrued = serializers.SerializerMethodField()
+    paid = serializers.SerializerMethodField()
+    spent = serializers.SerializerMethodField()
+    remaining = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Fundraising
+        fields = (
+            "id",
+            "title",
+            "status",
+            "accrued",
+            "paid",
+            "spent",
+            "remaining",
+        )
+
+    def get_accrued(self, obj):
+        return None
+
+    def get_paid(self, obj):
+        return None
+
+    def get_spent(self, obj):
+        return None
+
+    def get_remaining(self, obj):
+        return None
+
+
+class FundraisingParticipantSerializer(serializers.Serializer):
+    """Участник именно этого сбора, а не все участники его группы."""
+
+    id = serializers.CharField(read_only=True)
+    child_name = serializers.CharField(source="child.full_name", read_only=True)
+    accrued = serializers.SerializerMethodField()
+    paid = serializers.SerializerMethodField()
+    remaining = serializers.SerializerMethodField()
+
+    def get_accrued(self, obj):
+        return None
+
+    def get_paid(self, obj):
+        return None
+
+    def get_remaining(self, obj):
+        return None
+
