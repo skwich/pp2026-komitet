@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
-//Это временная заглушка, а не метод, её потом удалить, как и этот комментарий
 import { getMyChildren } from "../shared/api/GetChildren";
 
 import "../css/LoginPage.css";
