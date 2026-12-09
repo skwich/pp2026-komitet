@@ -5,9 +5,14 @@ const fundraisingsPath = "/api/fundraisings/";
 export interface CreateFundraisingInput {
   name: string;
   dueDate: string;
-  fundraiserType: string;
-  paymentMode: string;
+
+  fundraiserType: "class-fund" | "targeted" | "global";
+
+  paymentMode: "before-purchases" | "reimbursement";
+
+  groupIds: string[];
   participantIds: string[];
+
   recipient: string;
   paymentUrl: string;
   paymentPhone: string;
