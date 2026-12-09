@@ -7,10 +7,8 @@ import GroupEditPage from "../pages/GroupEditPage";
 import GroupSelectionPage from "../pages/GroupSelectionPage";
 import FundraisingsPage from "../pages/FundraisingsPage";
 import NewFundraiserPage from "../pages/NewFundraiserPage";
-import ParticipantList, {
-  FundraiserCardPlaceholder,
-  ParticipantCardPlaceholder,
-} from "../pages/ParticipantList";
+import ParticipantList, {ParticipantCardPlaceholder} from "../pages/ParticipantList";
+import FundraisingCardPage from "../pages/FundraisingCard";
 
 function App() {
   return (
@@ -24,12 +22,12 @@ function App() {
       <Route path="/groups/:groupId" element={<GroupEditPage />} />
       <Route path="/fundraisings" element={<FundraisingsPage/>} />
       <Route path="/fundraisings/new" element={<NewFundraiserPage />} />
-      <Route path="/fundraisings/:fundraiserId" element={<FundraiserCardPlaceholder />} />
       <Route path="/fundraisings/:fundraiserId/participants" element={<ParticipantList />} />
       <Route
         path="/fundraisings/:fundraiserId/participants/:participantId"
         element={<ParticipantCardPlaceholder />}
       />
+      <Route path="/fundraisings/:id" element={<FundraisingCardPage />} />
     </Routes>
   );
 }
