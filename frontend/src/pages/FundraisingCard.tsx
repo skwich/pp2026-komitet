@@ -129,7 +129,7 @@ export default function FundraisingCardPage() {
   return (
     <div className="fc-page">
       <nav className="fc-breadcrumbs" aria-label="Навигация">
-        <Link to="/">Главная</Link>
+        <Link to="/section-selection">Главная</Link>
         <span className="fc-sep">‹</span>
         <Link to="/fundraisings">Сборы</Link>
         <span className="fc-sep">‹</span>

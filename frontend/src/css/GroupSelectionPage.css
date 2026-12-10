@@ -108,6 +108,35 @@
   font-size: 0.875rem;
 }
 
+.navigation-list {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 20px 64px;
+  background: #fff;
+  border-bottom: 1px solid #ddd;
+  font-size: 18px;
+}
+
+.navigation-list a {
+  color: #9a9a9a;
+  text-decoration: none;
+}
+
+.navigation-list a:hover {
+  color: #777;
+}
+
+.navigation-sep {
+  color: #9a9a9a;
+  font-size: 14px;
+}
+
+.navigation-current {
+  color: #555;
+  font-size: 14px;
+}
+
 @media (min-width: 480px) {
   .group-select-card {
     padding: 28px 28px 32px;
@@ -116,4 +145,10 @@
   .group-select-grid {
     grid-template-columns: repeat(2, 1fr);
   }
+
+  @media (max-width: 479px) {
+  .navigation-list {
+    padding: 16px;
+  }
+}
 }

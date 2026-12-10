@@ -50,50 +50,57 @@ function GroupSelectionPage() {
   }
 
   return (
-    <div className="group-select-page">
-      <div className="group-select-card">
-        <h1 className="group-select-title">ВЫБОР ГРУППЫ</h1>
+    <div>
+      <nav className="navigation-list" aria-label="Навигация">
+        <Link to="/section-selection">Главная</Link>
+        <span className="navigation-sep" aria-hidden="true">‹</span>
+        <span className="navigation-current" aria-current="page">Группы</span>
+      </nav>
+      <div className="group-select-page">
+        <div className="group-select-card">
+          <h1 className="group-select-title">ВЫБОР ГРУППЫ</h1>
 
-        {error && (
-          <p className="group-select-error" role="alert">
-            {error}
-          </p>
-        )}
+          {error && (
+            <p className="group-select-error" role="alert">
+              {error}
+            </p>
+          )}
 
-        <div className="group-select-grid">
-          <button
-            type="button"
-            className="group-option group-option-new"
-            onClick={handleCreateGroup}
-            disabled={creating}
-          >
-            <span className="group-option-text">
-              <span className="group-option-name">
-                {creating ? "Создаём..." : "Новая группа"}
-              </span>
-              <span className="group-option-note">Создайте новую группу</span>
-            </span>
-            <span className="group-option-arrow" aria-hidden="true">
-              ›
-            </span>
-          </button>
-
-          {groups.map((group) => (
-            <Link key={group.id} className="group-option" to={`/groups/${group.id}`}>
+          <div className="group-select-grid">
+            <button
+              type="button"
+              className="group-option group-option-new"
+              onClick={handleCreateGroup}
+              disabled={creating}
+            >
               <span className="group-option-text">
-                <span className="group-option-name">{group.name || "Без названия"}</span>
-                <span className="group-option-note">
-                  Участников: {group.participantsCount}
+                <span className="group-option-name">
+                  {creating ? "Создаём..." : "Новая группа"}
                 </span>
+                <span className="group-option-note">Создайте новую группу</span>
               </span>
               <span className="group-option-arrow" aria-hidden="true">
                 ›
               </span>
-            </Link>
-          ))}
-        </div>
+            </button>
 
-        {loading && <p className="group-select-message">Загрузка групп...</p>}
+            {groups.map((group) => (
+              <Link key={group.id} className="group-option" to={`/groups/${group.id}`}>
+                <span className="group-option-text">
+                  <span className="group-option-name">{group.name || "Без названия"}</span>
+                  <span className="group-option-note">
+                    Участников: {group.participantsCount}
+                  </span>
+                </span>
+                <span className="group-option-arrow" aria-hidden="true">
+                  ›
+                </span>
+              </Link>
+            ))}
+          </div>
+
+          {loading && <p className="group-select-message">Загрузка групп...</p>}
+        </div>
       </div>
     </div>
   );
