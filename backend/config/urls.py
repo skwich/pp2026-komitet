@@ -24,6 +24,8 @@ urlpatterns = [
     path("api/auth/", include("apps.accounts.urls")),
 
     path("api/groups/", include("apps.groups.urls")),
+    
+    path("api/fundraisings/", include("apps.fundraising.urls")),
 
     path("api/children/mine/", MyChildrenView.as_view()),
 ]

@@ -9,8 +9,10 @@ const CONFIRMATION_LABEL: Record<API.Confirmation, string> = {
   rejected: "Отклонено",
 };
 
-const fmtMoney = (v: string) =>
-  Number(v).toLocaleString("ru-RU", { maximumFractionDigits: 2 });
+const fmtMoney = (v: string | null) =>
+  v === null
+    ? "—"
+    : Number(v).toLocaleString("ru-RU", { maximumFractionDigits: 2 });
 
 const fmtDate = (d: string | null) => {
   if (!d) return "—";
@@ -32,7 +34,10 @@ export default function FundraisingCardPage() {
   const [busy, setBusy] = useState(false);
 
   const loadSummary = useCallback(
-    () => API.getFundraising(id).then(setSummary).catch(() => setError("Не удалось загрузить сбор")),
+    () =>
+      API.getFundraising(id)
+        .then(setSummary)
+        .catch(() => setError("Не удалось загрузить сбор")),
     [id],
   );
 
@@ -68,8 +73,10 @@ export default function FundraisingCardPage() {
       await API.publishFundraising(id);
       await loadSummary();
       setNotice("Сбор опубликован");
-    } catch {
-      setNotice("Не удалось опубликовать сбор");
+    } catch (error) {
+      setNotice(
+        error instanceof Error ? error.message : "Не удалось опубликовать сбор",
+      );
     } finally {
       setBusy(false);
     }
@@ -81,20 +88,31 @@ export default function FundraisingCardPage() {
     try {
       const { sent } = await API.sendReminders(id);
       setNotice(`Напоминаний отправлено: ${sent}`);
-    } catch {
-      setNotice("Не удалось отправить напоминания");
+    } catch (error) {
+      setNotice(
+        error instanceof Error
+          ? error.message
+          : "Не удалось отправить напоминания",
+      );
     } finally {
       setBusy(false);
     }
   };
 
-  if (error) return <p role="alert" className="fc-error">{error}</p>;
+  if (error)
+    return (
+      <p role="alert" className="fc-error">
+        {error}
+      </p>
+    );
   if (!summary) return <p className="fc-loading">Загрузка…</p>;
 
-  const isPublished = summary.status === "published";
+  const isPublished =
+    summary.status === "active" || summary.status === "closed";
+  const canSendReminders = summary.status === "active";
   const totalPages = Math.max(1, Math.ceil(total / API.PAGE_SIZE));
 
-  const stats: [string, string][] = [
+  const stats: [string, API.Money][] = [
     ["Начислено", summary.accrued],
     ["Внесено", summary.paid],
     ["Потрачено", summary.spent],
@@ -123,7 +141,9 @@ export default function FundraisingCardPage() {
 
         <nav className="fc-sections">
           {sections.map(([path, label]) => (
-            <Link key={path} to={`/fundraisings/${id}/${path}`}>{label}</Link>
+            <Link key={path} to={`/fundraisings/${id}/${path}`}>
+              {label}
+            </Link>
           ))}
         </nav>
 
@@ -137,11 +157,23 @@ export default function FundraisingCardPage() {
         </div>
 
         <div className="fc-actions">
-          {notice && <span className="fc-notice" role="status">{notice}</span>}
-          <button className="btn-secondary" disabled={busy || !isPublished} onClick={handleRemind}>
+          {notice && (
+            <span className="fc-notice" role="status">
+              {notice}
+            </span>
+          )}
+          <button
+            className="btn-secondary"
+            disabled={busy || !canSendReminders}
+            onClick={handleRemind}
+          >
             Отправить напоминания
           </button>
-          <button className="btn-primary" disabled={busy || isPublished} onClick={handlePublish}>
+          <button
+            className="btn-primary"
+            disabled={busy || isPublished}
+            onClick={handlePublish}
+          >
             Опубликовать
           </button>
         </div>
@@ -172,10 +204,18 @@ export default function FundraisingCardPage() {
             </thead>
             <tbody>
               {tableLoading && (
-                <tr><td colSpan={4} className="fc-empty">Загрузка…</td></tr>
+                <tr>
+                  <td colSpan={4} className="fc-empty">
+                    Загрузка…
+                  </td>
+                </tr>
               )}
               {!tableLoading && rows.length === 0 && (
-                <tr><td colSpan={4} className="fc-empty">Пока ничего нет</td></tr>
+                <tr>
+                  <td colSpan={4} className="fc-empty">
+                    Пока ничего нет
+                  </td>
+                </tr>
               )}
               {!tableLoading &&
                 rows.map((r) => (
@@ -192,9 +232,18 @@ export default function FundraisingCardPage() {
 
         {totalPages > 1 && (
           <div className="fc-pager">
-            <button disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>‹</button>
-            <span>{page} / {totalPages}</span>
-            <button disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>›</button>
+            <button disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+              ‹
+            </button>
+            <span>
+              {page} / {totalPages}
+            </span>
+            <button
+              disabled={page >= totalPages}
+              onClick={() => setPage((p) => p + 1)}
+            >
+              ›
+            </button>
           </div>
         )}
       </section>

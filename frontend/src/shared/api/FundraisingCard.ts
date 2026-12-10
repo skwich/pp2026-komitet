@@ -1,7 +1,7 @@
 import { apiRequest } from "./client";
 
-export type Money = string; // "15678.00", деньги с бэка приходят строками
-export type FundraisingStatus = "draft" | "published";
+export type Money = string | null;
+export type FundraisingStatus = "draft" | "active" | "closed";
 export type Confirmation = "pending" | "confirmed" | "rejected";
 export type TableTab = "contributions" | "payments";
 
@@ -18,9 +18,17 @@ export type FundraisingSummary = {
 export type TableRow = {
   id: number;
   child_name: string;
-  date: string | null; // "YYYY-MM-DD"
+  date: string | null;
   confirmation: Confirmation;
   amount: Money;
+};
+
+export type FundraisingParticipant = {
+  id: string;
+  child_name: string;
+  accrued: Money;
+  paid: Money;
+  remaining: Money;
 };
 
 export type Page<T> = {
@@ -30,7 +38,7 @@ export type Page<T> = {
   results: T[];
 };
 
-export const PAGE_SIZE = 20; // должен совпадать с page_size на бэке
+export const PAGE_SIZE = 20;
 
 const base = (id: string) => `/api/fundraisings/${encodeURIComponent(id)}`;
 
@@ -38,17 +46,25 @@ export function getFundraising(id: string): Promise<FundraisingSummary> {
   return apiRequest<FundraisingSummary>(`${base(id)}/`);
 }
 
+export function getParticipants(
+  id: string,
+  page = 1,
+): Promise<Page<FundraisingParticipant>> {
+  const query = new URLSearchParams({ page: String(page) });
+  return apiRequest<Page<FundraisingParticipant>>(`${base(id)}/participants/?${query}`);
+}
+
 export function getRows(
   id: string,
   tab: TableTab,
-  page: number
+  page: number,
 ): Promise<Page<TableRow>> {
   const query = new URLSearchParams({ page: String(page) });
   return apiRequest<Page<TableRow>>(`${base(id)}/${tab}/?${query}`);
 }
 
 export function publishFundraising(
-  id: string
+  id: string,
 ): Promise<{ status: FundraisingStatus }> {
   return apiRequest(`${base(id)}/publish/`, { method: "POST" });
 }
