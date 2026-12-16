@@ -260,28 +260,4 @@ export function FundraiserCardPlaceholder() {
   );
 }
 
-export function ParticipantCardPlaceholder() {
-  const { fundraiserId, fundraiserName, cardHref, listHref } =
-    useFundraiserLinks();
-  const { participantId = "" } = useParams();
-  const { participants, message } = useFundraisingParticipants(fundraiserId, 1);
-  const participant = participants?.find(({ id }) => id === participantId);
-
-  return (
-    <ParticipantPageLayout
-      title={participant?.child_name ?? "Карточка ребёнка"}
-      fundraiserName={fundraiserName}
-      cardHref={cardHref}
-      action={{ href: listHref, label: "Список участников" }}
-    >
-      <p role="status">
-        {message ??
-          (participant
-            ? "Карточка ребёнка в разработке."
-            : "Участник этого сбора не найден.")}
-      </p>
-    </ParticipantPageLayout>
-  );
-}
-
 export default ParticipantList;
