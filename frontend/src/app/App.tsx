@@ -9,6 +9,7 @@ import FundraisingsPage from "../pages/FundraisingsPage";
 import NewFundraiserPage from "../pages/NewFundraiserPage";
 import ParticipantList, {ParticipantCardPlaceholder} from "../pages/ParticipantList";
 import FundraisingCardPage from "../pages/FundraisingCard";
+import FundraisingEstimatePage from "../pages/FundraisingEstimatePage";
 
 function App() {
   return (
@@ -28,6 +29,7 @@ function App() {
         element={<ParticipantCardPlaceholder />}
       />
       <Route path="/fundraisings/:id" element={<FundraisingCardPage />} />
+      <Route path="/fundraisings/:id/estimate" element={<FundraisingEstimatePage />} />
     </Routes>
   );
 }
