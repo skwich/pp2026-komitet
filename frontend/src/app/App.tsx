@@ -1,4 +1,5 @@
-import { Routes, Route, Navigate } from "react-router-dom";
+
+import { Routes, Route, Navigate, Outlet } from "react-router-dom";
 import LoginPage from "../pages/LoginPage";
 import RegistrationPage from "../pages/RegistrationPage";
 import MyChildrenPage from "../pages/MyChildren";
@@ -7,29 +8,42 @@ import GroupEditPage from "../pages/GroupEditPage";
 import GroupSelectionPage from "../pages/GroupSelectionPage";
 import FundraisingsPage from "../pages/FundraisingsPage";
 import NewFundraiserPage from "../pages/NewFundraiserPage";
-import ParticipantList, {ParticipantCardPlaceholder} from "../pages/ParticipantList";
+import ParticipantList, { ParticipantCardPlaceholder } from "../pages/ParticipantList";
 import FundraisingCardPage from "../pages/FundraisingCard";
+import PersonalFamilyAccountPage from "../pages/PersonalFamilyAccountPage";
+import ExpenseJournalPage from "../pages/ExpenseJournal";
 import FundraisingEstimatePage from "../pages/FundraisingEstimatePage";
+import AccountMenu from "../shared/components/AccountMenu";
+
+function MainLayout() {
+  return (
+    <>
+      <AccountMenu />
+      <Outlet />
+    </>
+  );
+}
 
 function App() {
   return (
     <Routes>
-      <Route path="/" element={<Navigate to="/login" />} />
+      <Route path="/" element={<Navigate to="/login" replace />} />
       <Route path="/login" element={<LoginPage />} />
-      <Route path="/registration" element={<RegistrationPage/>} />
-      <Route path="/my-children" element={<MyChildrenPage/>} />
-      <Route path="/section-selection" element={<SectionSelectionPage/>} />
-      <Route path="/groups" element={<GroupSelectionPage />} />
-      <Route path="/groups/:groupId" element={<GroupEditPage />} />
-      <Route path="/fundraisings" element={<FundraisingsPage/>} />
-      <Route path="/fundraisings/new" element={<NewFundraiserPage />} />
-      <Route path="/fundraisings/:fundraiserId/participants" element={<ParticipantList />} />
-      <Route
-        path="/fundraisings/:fundraiserId/participants/:participantId"
-        element={<ParticipantCardPlaceholder />}
-      />
-      <Route path="/fundraisings/:id" element={<FundraisingCardPage />} />
-      <Route path="/fundraisings/:id/estimate" element={<FundraisingEstimatePage />} />
+      <Route path="/registration" element={<RegistrationPage />} />
+      <Route element={<MainLayout />}>
+        <Route path="/my-children" element={<MyChildrenPage />} />
+        <Route path="/section-selection" element={<SectionSelectionPage />} />
+        <Route path="/groups" element={<GroupSelectionPage />} />
+        <Route path="/groups/:groupId" element={<GroupEditPage />} />
+        <Route path="/fundraisings" element={<FundraisingsPage />} />
+        <Route path="/fundraisings/new" element={<NewFundraiserPage />} />
+        <Route path="/fundraisings/:fundraiserId/participants" element={<ParticipantList />} />
+        <Route path="/fundraisings/:fundraiserId/participants/:participantId" element={<ParticipantCardPlaceholder />} />
+        <Route path="/fundraisings/:id/estimate" element={<FundraisingEstimatePage />} />
+        <Route path="/fundraisings/:id/expenses" element={<ExpenseJournalPage />} />
+        <Route path="/fundraisings/:id" element={<FundraisingCardPage />} />
+        <Route path="/personal-family-account" element={<PersonalFamilyAccountPage />} />
+      </Route>
     </Routes>
   );
 }
