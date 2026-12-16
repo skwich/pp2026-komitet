@@ -1,4 +1,3 @@
-
 import { Routes, Route, Navigate, Outlet } from "react-router-dom";
 import LoginPage from "../pages/LoginPage";
 import RegistrationPage from "../pages/RegistrationPage";
@@ -8,7 +7,8 @@ import GroupEditPage from "../pages/GroupEditPage";
 import GroupSelectionPage from "../pages/GroupSelectionPage";
 import FundraisingsPage from "../pages/FundraisingsPage";
 import NewFundraiserPage from "../pages/NewFundraiserPage";
-import ParticipantList, { ParticipantCardPlaceholder } from "../pages/ParticipantList";
+import ParticipantList from "../pages/ParticipantList";
+import ParticipantCardPage from "../pages/ParticipantCardPage";
 import FundraisingCardPage from "../pages/FundraisingCard";
 import PersonalFamilyAccountPage from "../pages/PersonalFamilyAccountPage";
 import ExpenseJournalPage from "../pages/ExpenseJournal";
@@ -38,7 +38,10 @@ function App() {
         <Route path="/fundraisings" element={<FundraisingsPage />} />
         <Route path="/fundraisings/new" element={<NewFundraiserPage />} />
         <Route path="/fundraisings/:fundraiserId/participants" element={<ParticipantList />} />
-        <Route path="/fundraisings/:fundraiserId/participants/:participantId" element={<ParticipantCardPlaceholder />} />
+        <Route
+          path="/fundraisings/:fundraiserId/participants/:participantId"
+          element={<ParticipantCardPage />}
+        />
         <Route path="/fundraisings/:id/estimate" element={<FundraisingEstimatePage />} />
         <Route path="/fundraisings/:id/expenses" element={<ExpenseJournalPage />} />
         <Route path="/fundraisings/:id" element={<FundraisingCardPage />} />
