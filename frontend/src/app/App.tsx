@@ -9,10 +9,10 @@ import GroupEditPage from "../pages/GroupEditPage";
 import GroupSelectionPage from "../pages/GroupSelectionPage";
 import FundraisingsPage from "../pages/FundraisingsPage";
 import NewFundraiserPage from "../pages/NewFundraiserPage";
-import ParticipantList, {
-  ParticipantCardPlaceholder,
-} from "../pages/ParticipantList";
+import ParticipantList, {ParticipantCardPlaceholder} from "../pages/ParticipantList";
 import FundraisingCardPage from "../pages/FundraisingCard";
+import PersonalFamilyAccountPage from "../pages/PersonalFamilyAccountPage";
+import ExpenseJournalPage from "../pages/ExpenseJournal"
 
 import AccountMenu from "../shared/components/AccountMenu";
 
@@ -51,6 +51,11 @@ function App() {
         <Route path="/fundraisings/:fundraiserId/participants/:participantId" element={<ParticipantCardPlaceholder />}/>
 
         <Route path="/fundraisings/:id" element={<FundraisingCardPage />}/>
+
+        <Route path="/personal-family-account" element={<PersonalFamilyAccountPage/>}/>
+
+         <Route path="/fundraisings/:id/expenses" element={<ExpenseJournalPage />}
+        />
       </Route>
     </Routes>
   );

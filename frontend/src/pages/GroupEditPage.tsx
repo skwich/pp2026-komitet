@@ -1,6 +1,7 @@
+
 import { useEffect, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useNavigate } from "react-router-dom";
 import * as XLSX from "xlsx";
 
 import { groupParticipantsApi } from "../shared/api/GroupEdit";
@@ -13,6 +14,7 @@ import type {
 import "../css/GroupEditPage.css";
 
 type ParentForm = ParentContactInput;
+
 type EditorForm = {
   childName: string;
   parents: ParentForm[];
@@ -28,6 +30,12 @@ const emptyForm = (): EditorForm => ({
   parents: [{ ...emptyParent }],
 });
 
+const EXCEL_HEADERS = [
+  "ФИО ребенка",
+  "ФИО родителей",
+  "Телефоны родителей",
+];
+
 function normalizeHeader(value: string): string {
   return value
     .toLocaleLowerCase("ru-RU")
@@ -36,64 +44,145 @@ function normalizeHeader(value: string): string {
     .trim();
 }
 
-function getCell(
-  row: Record<string, unknown>,
-  possibleHeaders: string[],
-): string {
-  const wanted = possibleHeaders.map(normalizeHeader);
-  const key = Object.keys(row).find((header) =>
-    wanted.includes(normalizeHeader(header)),
+function downloadExcelTemplate() {
+  const worksheet = XLSX.utils.aoa_to_sheet([
+    EXCEL_HEADERS,
+  ]);
+
+  worksheet["!cols"] = [
+    { wch: 35 },
+    { wch: 35 },
+    { wch: 25 },
+  ];
+
+  worksheet["!autofilter"] = {
+    ref: "A1:C1",
+  };
+
+  const workbook = XLSX.utils.book_new();
+
+  XLSX.utils.book_append_sheet(
+    workbook,
+    worksheet,
+    "Список детей",
   );
-  if (!key || row[key] === null || row[key] === undefined) return "";
-  return String(row[key]).trim();
+
+  XLSX.writeFile(
+    workbook,
+    "Шаблон_списка_детей.xlsx",
+  );
 }
 
 function parseExcelFile(buffer: ArrayBuffer): ParticipantInput[] {
-  const workbook = XLSX.read(buffer, { type: "array" });
-  const firstSheetName = workbook.SheetNames[0];
-  if (!firstSheetName) throw new Error("В Excel-файле нет листов.");
+  let workbook: XLSX.WorkBook;
 
-  const sheet = workbook.Sheets[firstSheetName];
-  const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, {
+  try {
+    workbook = XLSX.read(buffer, {
+      type: "array",
+    });
+  } catch {
+    throw new Error("Файл не соответствует шаблону");
+  }
+
+  const firstSheetName = workbook.SheetNames[0];
+
+  if (!firstSheetName) {
+    throw new Error("Файл не соответствует шаблону");
+  }
+
+  const worksheet = workbook.Sheets[firstSheetName];
+
+  const rows = XLSX.utils.sheet_to_json<unknown[]>(worksheet, {
+    header: 1,
     defval: "",
     raw: false,
   });
 
+  if (rows.length === 0 || !Array.isArray(rows[0])) {
+    throw new Error("Файл не соответствует шаблону");
+  }
+
+  const headers = rows[0].map((value) =>
+    normalizeHeader(String(value ?? "")),
+  );
+
+  const expectedHeaders = EXCEL_HEADERS.map(normalizeHeader);
+
+  const validHeaders =
+    headers.length === expectedHeaders.length &&
+    expectedHeaders.every(
+      (header, index) => headers[index] === header,
+    );
+
+  if (!validHeaders) {
+    throw new Error("Файл не соответствует шаблону");
+  }
+
   const grouped = new Map<string, ParticipantInput>();
 
-  for (const row of rows) {
-    const childName = getCell(row, [
-      "Ребенок",
-      "Ребёнок",
-      "ФИО ребенка",
-      "ФИО ребёнка",
-    ]);
-    if (!childName) continue;
+  for (let index = 1; index < rows.length; index++) {
+    const row = rows[index];
+
+    const childName = String(row[0] ?? "").trim();
+    const parentName = String(row[1] ?? "").trim();
+    const parentPhone = String(row[2] ?? "").trim();
+
+    const hasExtraData = row
+      .slice(3)
+      .some((value) => String(value ?? "").trim() !== "");
+
+    if (hasExtraData) {
+      throw new Error("Файл не соответствует шаблону");
+    }
+
+    if (!childName && !parentName && !parentPhone) {
+      continue;
+    }
+
+    if (!childName) {
+      throw new Error(
+        `В строке ${index + 1} не указано ФИО ребенка.`,
+      );
+    }
 
     const key = childName.toLocaleLowerCase("ru-RU");
+
     let participant = grouped.get(key);
 
     if (!participant) {
-      participant = { childName, parents: [] };
+      participant = {
+        childName,
+        parents: [],
+      };
+
       grouped.set(key, participant);
     }
 
-    const parent: ParentContactInput = {
-      fullName: getCell(row, ["Родители", "Родитель", "ФИО родителя"]),
-      phone: getCell(row, ["Телефон родителей", "Телефон родителя", "Телефон"]),
-    };
-
-    if (parent.fullName || parent.phone) {
+    if (parentName || parentPhone) {
       const duplicate = participant.parents.some(
-        (item) =>
-          item.fullName === parent.fullName && item.phone === parent.phone,
+        (parent) =>
+          parent.fullName === parentName &&
+          parent.phone === parentPhone,
       );
 
-      if (!duplicate) participant.parents.push(parent);
+      if (!duplicate) {
+        participant.parents.push({
+          fullName: parentName,
+          phone: parentPhone,
+        });
+      }
     }
   }
 
-  return [...grouped.values()];
+  const participants = [...grouped.values()];
+
+  if (participants.length === 0) {
+    throw new Error(
+      "В шаблоне отсутствуют данные о детях.",
+    );
+  }
+
+  return participants;
 }
 
 function toEditorForm(participant: Participant): EditorForm {
@@ -111,12 +200,16 @@ function toEditorForm(participant: Participant): EditorForm {
 function GroupsPage() {
   const { groupId: routeGroupId } = useParams<{ groupId: string }>();
   const groupId = routeGroupId ?? "demo";
+  const navigate = useNavigate();
 
-  const [group, setGroup] = useState<GroupData>({ name: "", participants: [] });
+  const [group, setGroup] = useState<GroupData>({
+    name: "",
+    participants: [],
+  });
+
   const [groupName, setGroupName] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [savingName, setSavingName] = useState(false);
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<EditorForm>(emptyForm);
@@ -127,6 +220,7 @@ function GroupsPage() {
   const [importing, setImporting] = useState(false);
   const [fileName, setFileName] = useState("");
   const [error, setError] = useState("");
+  const [savingAndExit, setSavingAndExit] = useState(false);
 
   useEffect(() => {
     let isActive = true;
@@ -135,14 +229,18 @@ function GroupsPage() {
       .getGroup(groupId)
       .then((data) => {
         if (!isActive) return;
+
         setGroup(data);
         setGroupName(data.name);
       })
       .catch((err: unknown) => {
-        if (isActive)
+        if (isActive) {
           setError(
-            err instanceof Error ? err.message : "Не удалось загрузить список.",
+            err instanceof Error
+              ? err.message
+              : "Не удалось загрузить список.",
           );
+        }
       })
       .finally(() => {
         if (isActive) setLoading(false);
@@ -156,27 +254,6 @@ function GroupsPage() {
   const selectedParticipant =
     group.participants.find((item) => item.id === selectedId) ?? null;
 
-  async function handleSaveGroupName() {
-    const name = groupName.trim();
-
-    if (name === group.name) return;
-
-    setSavingName(true);
-    setError("");
-
-    try {
-      await groupParticipantsApi.updateGroupName(groupId, name);
-      setGroup((current) => ({ ...current, name }));
-      setGroupName(name);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Не удалось сохранить название.",
-      );
-    } finally {
-      setSavingName(false);
-    }
-  }
-
   function openAddDialog() {
     setEditingId(null);
     setForm(emptyForm());
@@ -186,26 +263,36 @@ function GroupsPage() {
 
   function openEditDialog() {
     if (!selectedParticipant) return;
+
     setEditingId(selectedParticipant.id);
     setForm(toEditorForm(selectedParticipant));
     setEditorError("");
     setEditorOpen(true);
   }
 
-  function updateParent(index: number, field: keyof ParentForm, value: string) {
+  function updateParent(
+    index: number,
+    field: keyof ParentForm,
+    value: string,
+  ) {
     setForm((current) => ({
       ...current,
       parents: current.parents.map((parent, parentIndex) =>
-        parentIndex === index ? { ...parent, [field]: value } : parent,
+        parentIndex === index
+          ? { ...parent, [field]: value }
+          : parent,
       ),
     }));
   }
 
-  async function handleSaveParticipant(event: FormEvent<HTMLFormElement>) {
+  async function handleSaveParticipant(
+    event: FormEvent<HTMLFormElement>,
+  ) {
     event.preventDefault();
     setEditorError("");
 
     const childName = form.childName.trim();
+
     if (!childName) {
       setEditorError("Введите имя ребёнка.");
       return;
@@ -218,27 +305,43 @@ function GroupsPage() {
       }))
       .filter((parent) => parent.fullName || parent.phone);
 
-    const input: ParticipantInput = { childName, parents };
+    const input: ParticipantInput = {
+      childName,
+      parents,
+    };
 
     setSaving(true);
+
     try {
       if (editingId) {
-        await groupParticipantsApi.updateParticipant(groupId, editingId, input);
+        await groupParticipantsApi.updateParticipant(
+          groupId,
+          editingId,
+          input,
+        );
       } else {
         const created = await groupParticipantsApi.createParticipant(
           groupId,
           input,
         );
+
         setSelectedId(created.id);
       }
 
       const updatedGroup = await groupParticipantsApi.getGroup(groupId);
+
       setGroup(updatedGroup);
-      if (editingId) setSelectedId(editingId);
+
+      if (editingId) {
+        setSelectedId(editingId);
+      }
+
       setEditorOpen(false);
     } catch (err) {
       setEditorError(
-        err instanceof Error ? err.message : "Не удалось сохранить участника.",
+        err instanceof Error
+          ? err.message
+          : "Не удалось сохранить участника.",
       );
     } finally {
       setSaving(false);
@@ -250,10 +353,19 @@ function GroupsPage() {
 
     setRemoving(true);
     setError("");
+
     try {
-      await groupParticipantsApi.deleteParticipant(groupId, confirmRemoveId);
+      await groupParticipantsApi.deleteParticipant(
+        groupId,
+        confirmRemoveId,
+      );
+
       setGroup(await groupParticipantsApi.getGroup(groupId));
-      if (selectedId === confirmRemoveId) setSelectedId(null);
+
+      if (selectedId === confirmRemoveId) {
+        setSelectedId(null);
+      }
+
       setConfirmRemoveId(null);
     } catch (err) {
       setError(
@@ -266,31 +378,35 @@ function GroupsPage() {
     }
   }
 
-  async function handleExcelFile(event: ChangeEvent<HTMLInputElement>) {
+  async function handleExcelFile(
+    event: ChangeEvent<HTMLInputElement>,
+  ) {
     const inputElement = event.currentTarget;
     const file = inputElement.files?.[0];
+
     if (!file) return;
 
     setImporting(true);
     setError("");
+
     try {
-      const importedParticipants = parseExcelFile(await file.arrayBuffer());
-      if (importedParticipants.length === 0) {
-        throw new Error(
-          "В файле не найдены строки с заполненным столбцом «Ребёнок».",
-        );
-      }
+      const importedParticipants = parseExcelFile(
+        await file.arrayBuffer(),
+      );
 
       await groupParticipantsApi.importParticipants(
         groupId,
         importedParticipants,
       );
+
       setGroup(await groupParticipantsApi.getGroup(groupId));
       setFileName(file.name);
       setSelectedId(null);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Не удалось прочитать Excel-файл.",
+        err instanceof Error
+          ? err.message
+          : "Файл не соответствует шаблону",
       );
     } finally {
       setImporting(false);
@@ -298,9 +414,40 @@ function GroupsPage() {
     }
   }
 
+  async function handleSaveAndExit() {
+    const name = groupName.trim();
+
+    setSavingAndExit(true);
+    setError("");
+
+    try {
+      if (name !== group.name) {
+        if (!name) {
+          throw new Error("Введите название группы.");
+        }
+
+        await groupParticipantsApi.updateGroupName(groupId, name);
+
+        setGroup((current) => ({
+          ...current,
+          name,
+        }));
+      }
+
+      navigate("/groups");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Не удалось сохранить группу.",
+      );
+    } finally {
+      setSavingAndExit(false);
+    }
+  }
+
   return (
     <div className="group-page">
-      <div className="group-context">Группа: список участников</div>
       <header className="group-topbar">
         <nav className="group-breadcrumbs" aria-label="Навигация">
           <Link to="/groups">Группы</Link>
@@ -310,28 +457,55 @@ function GroupsPage() {
       </header>
 
       <main className="group-card">
-        <div className="group-name-field">
-          <label htmlFor="group-name">Название</label>
-          <input
-            id="group-name"
-            type="text"
-            placeholder="Введите название"
-            value={groupName}
-            onChange={(event) => setGroupName(event.target.value)}
-          />
+        <div className="group-name-row">
+          <div className="group-name-field">
+            <label htmlFor="group-name">Название</label>
+            <input
+              id="group-name"
+              type="text"
+              placeholder="Введите название"
+              value={groupName}
+              onChange={(event) => setGroupName(event.target.value)}
+            />
+          </div>
 
           <button
             type="button"
-            className="secondary-button"
-            onClick={handleSaveGroupName}
-            disabled={savingName || groupName.trim() === group.name}
+            className="primary-button download-template-button"
+            onClick={downloadExcelTemplate}
           >
-            {savingName ? "Сохранение..." : "Сохранить название"}
+            Скачать шаблон
+          </button>
+
+          <button
+            type="button"
+            className="primary-button save-exit-button"
+            onClick={handleSaveAndExit}
+            disabled={loading || savingAndExit || saving || importing || removing}
+          >
+            {savingAndExit ? "Сохранение..." : "Сохранить и выйти"}
           </button>
         </div>
 
         <div className="excel-field">
-          <span className="field-label">Загрузите Excel-файл</span>
+          <div className="excel-label-row">
+            <span className="field-label">Загрузите Excel-файл</span>
+
+            <span className="excel-info">
+              i
+              <span className="excel-info-tooltip">
+                Для импорта принимаются файлы Excel в формате .xlsx или .xls,
+                заполненные по установленному шаблону. В таблице должны быть
+                ровно три столбца в следующем порядке: «ФИО ребенка»,
+                «ФИО родителей», «Телефоны родителей». Если у ребенка несколько
+                родителей, каждый родитель указывается в отдельной строке,
+                при этом ФИО ребенка повторяется. Не изменяйте названия и порядок
+                столбцов. Скачать правильный шаблон можно кнопкой «Скачать шаблон».
+                Если структура файла не соответствует шаблону, импорт не выполнится.
+              </span>
+            </span>
+          </div>
+
           <label className={`excel-dropzone ${importing ? "is-disabled" : ""}`}>
             <input
               type="file"
@@ -388,7 +562,9 @@ function GroupsPage() {
                         <tr
                           key={`${participant.id}-${parent.id}`}
                           className={
-                            selectedId === participant.id ? "is-selected" : ""
+                            selectedId === participant.id
+                              ? "is-selected"
+                              : ""
                           }
                           onClick={() => setSelectedId(participant.id)}
                           aria-selected={selectedId === participant.id}
@@ -401,8 +577,8 @@ function GroupsPage() {
                               {participant.childName}
                             </td>
                           )}
-                          <td>{parent.fullName || "—"}</td>
 
+                          <td>{parent.fullName || "—"}</td>
                           <td>{parent.phone || "—"}</td>
 
                           {index === 0 && (
@@ -441,6 +617,7 @@ function GroupsPage() {
             >
               Добавить строку
             </button>
+
             <button
               type="button"
               className="secondary-button"
@@ -498,7 +675,9 @@ function GroupsPage() {
             {form.parents.map((parent, index) => (
               <div className="parent-editor" key={index}>
                 <div className="dialog-field">
-                  <label htmlFor={`parent-name-${index}`}>ФИО родителя</label>
+                  <label htmlFor={`parent-name-${index}`}>
+                    ФИО родителя
+                  </label>
                   <input
                     id={`parent-name-${index}`}
                     value={parent.fullName}
@@ -508,8 +687,11 @@ function GroupsPage() {
                     placeholder="Введите ФИО"
                   />
                 </div>
+
                 <div className="dialog-field">
-                  <label htmlFor={`parent-phone-${index}`}>Телефон</label>
+                  <label htmlFor={`parent-phone-${index}`}>
+                    Телефон
+                  </label>
                   <input
                     id={`parent-phone-${index}`}
                     type="tel"
@@ -525,6 +707,7 @@ function GroupsPage() {
                     placeholder="79990000000"
                   />
                 </div>
+
                 {form.parents.length > 1 && (
                   <button
                     type="button"
@@ -559,6 +742,7 @@ function GroupsPage() {
               >
                 Отмена
               </button>
+
               <button
                 type="submit"
                 className="primary-button"
