@@ -1,0 +1,107 @@
+
+.account-menu {
+  position: fixed;
+  top: 12px;
+  right: 28px;
+  z-index: 1000;
+}
+
+.account-button {
+  display: flex;
+  align-items: center;
+  padding: 9px 13px;
+  margin-bottom: 10px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  background: #fff;
+  color: #1f5079;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.account-button:hover {
+  background: #f3f5f9;
+  border-color: #1f5079;
+}
+
+.account-icon {
+  flex-shrink: 0;
+}
+
+.account-name {
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-chevron {
+  flex-shrink: 0;
+  transition: transform 0.2s;
+}
+
+.account-chevron-open {
+  transform: rotate(180deg);
+}
+
+.account-dropdown {
+  position: absolute;
+  top: calc(100% + 7px);
+  right: 0;
+  min-width: 210px;
+  padding: 6px;
+  background: #fff;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+.account-logout {
+  display: block;
+  width: 100%;
+  padding: 11px 12px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: #c0392b;
+  text-align: left;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.account-logout:hover {
+  background: #fdf0ef;
+}
+
+.account-logout:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.account-error {
+  margin: 5px 8px 8px;
+  color: #c0392b;
+  font-size: 0.8rem;
+}
+
+@media (max-width: 600px) {
+  .account-menu {
+    top: 12px;
+    right: 12px;
+  }
+
+  .account-button {
+    gap: 6px;
+    padding: 8px 10px;
+  }
+
+  .account-name {
+    max-width: 145px;
+    font-size: 0.85rem;
+  }
+
+  .account-dropdown {
+    min-width: 190px;
+  }
+}

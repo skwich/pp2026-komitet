@@ -396,9 +396,48 @@
   line-height: 1.4;
 }
 
+.group-topbar {
+  justify-content: space-between;
+}
+
+.save-exit-button {
+  white-space: nowrap;
+  min-width: 170px;
+  margin-left: 20px;
+}
+
+.group-name-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  width: 100%;
+  margin-bottom: 20px;
+}
+
+.group-name-row .group-name-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.group-name-row .save-exit-button {
+  flex-shrink: 0;
+  min-height: 42px;
+  white-space: nowrap;
+  margin-bottom: 0;
+}
+
 @media (max-width: 760px) {
   .group-topbar {
     padding: 0 20px;
+  }
+
+  .group-name-row {
+    gap: 10px;
+  }
+
+  .group-name-row .save-exit-button {
+    padding: 10px;
+    font-size: 12px;
   }
 
   .group-card {
@@ -419,6 +458,17 @@
   .table-actions button {
     flex: 1;
   }
+    .group-topbar {
+    gap: 12px;
+    padding: 0 14px;
+  }
+
+  .save-exit-button {
+    min-width: auto;
+    margin-left: 0;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
 }
 
 .participants-table td.remove-cell {
@@ -428,4 +478,135 @@
 .remove-cell {
   text-align: center !important;
   border-left: 1px solid #e1e1e1 !important;
+}
+
+.group-name-row .download-template-button {
+  flex-shrink: 0;
+  min-height: 42px;
+  white-space: nowrap;
+  margin-bottom: 0;
+  background: #24577d;
+  color: #fff;
+}
+
+.group-name-row .download-template-button:hover {
+  background: #194565;
+}
+
+@media (max-width: 750px) {
+  .group-name-row {
+    flex-wrap: wrap;
+  }
+
+  .group-name-row .group-name-field {
+    flex-basis: 100%;
+  }
+
+  .group-name-row .download-template-button,
+  .group-name-row .save-exit-button {
+    flex: 1;
+  }
+}
+.group-name-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.group-name-row .group-name-field {
+  flex: 1;
+  min-width: 180px;
+}
+
+.group-name-row .group-name-field label {
+  display: block;
+  margin-bottom: 7px;
+}
+
+.group-name-row .group-name-field input {
+  height: 42px;
+}
+
+.group-name-row .download-template-button,
+.group-name-row .save-exit-button {
+  height: 42px;
+  min-height: 42px;
+  align-self: flex-end;
+  margin: 0;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+
+.excel-label-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.excel-info {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  border: 1.5px solid #24577d;
+  border-radius: 50%;
+  color: #24577d;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: help;
+}
+
+.excel-info-tooltip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  transform: translateX(-50%);
+  width: 320px;
+  padding: 12px 14px;
+  border-radius: 7px;
+  background: #fff;
+  border: 1px solid #dce2e8;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+  color: #343a40;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.55;
+  text-align: left;
+  white-space: normal;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 100;
+  transition: opacity 0.2s ease, visibility 0.2s ease;
+}
+
+.excel-info:hover .excel-info-tooltip,
+.excel-info:focus .excel-info-tooltip {
+  visibility: visible;
+  opacity: 1;
+}
+
+@media (max-width: 750px) {
+  .group-name-row {
+    flex-wrap: wrap;
+  }
+
+  .group-name-row .group-name-field {
+    flex-basis: 100%;
+  }
+
+  .group-name-row .download-template-button,
+  .group-name-row .save-exit-button {
+    flex: 1;
+  }
+
+  .excel-info-tooltip {
+    left: 0;
+    transform: none;
+    width: min(320px, calc(100vw - 40px));
+  }
 }
