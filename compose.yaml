@@ -21,13 +21,39 @@ services:
       timeout: 5s
       retries: 5
 
+  # Django API
+  backend:
+    build:
+      context: ./backend
+      dockerfile_inline: |
+        FROM python:3.14-slim
+        WORKDIR /app
+        ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+        COPY requirements.txt .
+        RUN python -c "from pathlib import Path; print(Path('requirements.txt').read_text(encoding='utf-16'), end='')" > /tmp/requirements.txt && pip install --no-cache-dir -r /tmp/requirements.txt
+        COPY manage.py .
+        COPY config/ config/
+        COPY apps/ apps/
+    environment:
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_HOST: db
+      DB_PORT: "5432"
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+    command: sh -c "python manage.py migrate --noinput && python manage.py runserver 0.0.0.0:8000"
+
   # Frontend
   frontend:
     build:
       context: ./frontend
 
     ports:
-      - "80:5173"
+      - "5173:5173"
 
     restart: unless-stopped
 

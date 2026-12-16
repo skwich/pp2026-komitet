@@ -33,14 +33,13 @@ frontend/
   Dockerfile          # Образ фронтенда для запуска Vite
 backend/
   ...
-  Dockerfile
-docker-compose.yaml   # Сервисы для разработки
+compose.yaml          # Сервисы для разработки и описание образа Django
 compose.prod.yaml     # Сервисы для рабочего окружения
 ```
 
 ## Локальный запуск через Docker Compose
 
-Конфигурация `docker-compose.yaml` запускает фронтенд на Vite. Выполняйте команды из корня репозитория.
+Docker Compose версии 2.17 или новее запускает PostgreSQL, Django и фронтенд на Vite по конфигурации `compose.yaml`. Django ждёт готовности базы и применяет миграции перед запуском. При первом запуске скопируйте `.env.example` в `.env`. Если `.env` уже существует, пропустите команду копирования. Выполняйте команды из корня репозитория.
 
 ### Windows
 
@@ -48,6 +47,7 @@ compose.prod.yaml     # Сервисы для рабочего окружени�
 
 ```powershell
 docker compose version
+Copy-Item .env.example .env
 docker compose up --build
 ```
 
@@ -57,12 +57,17 @@ docker compose up --build
 
 ```bash
 docker compose version
+cp .env.example .env
 docker compose up --build
 ```
 
 ### Открытие сайта
 
-После запуска Docker Compose перейдите в браузере по адресу [localhost:5173](http://localhost:5173).
+Фронтенд доступен на [localhost:5173](http://localhost:5173), панель Django — на [localhost:8000/admin/](http://localhost:8000/admin/). Чтобы создать администратора, выполните из корня репозитория в отдельном терминале:
+
+```bash
+docker compose exec backend python manage.py createsuperuser
+```
 
 ### Остановка
 
@@ -79,7 +84,9 @@ docker compose down
 
 Для каждого участника сбора создаётся отдельное начисление. Это позволяет включить в сбор только часть класса и назначить разные суммы. Взносы учитываются отдельно от начислений, поэтому по одному начислению можно отразить несколько частичных оплат. Моки должны включать общий сбор с одинаковой суммой, выборочный сбор с разными суммами и закрытый сбор с расходами и чеками.
 
-Запуск проекта в первый раз в терминале:
+## Ручной запуск Django и Vite
+
+Следующие команды предназначены для PowerShell. Начните из корня репозитория.
 
 # Подготовка базы данных
 
