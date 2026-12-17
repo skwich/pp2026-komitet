@@ -9,6 +9,9 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.groups.models import ParentContact
+from apps.accounts.phone import normalize_phone
+
 from .serializers import (
     UserSerializer,
     RegistrationSerializer,
@@ -66,6 +69,19 @@ class RegisterView(APIView):
         serializer.is_valid(raise_exception=True)
 
         user = serializer.save()
+
+        # Если родители уже были внесены казначеем в карточки детей,
+        # связываем их контакт по нормализованному номеру телефона.
+        # Перебираем старые записи, потому что в ранее сохранённых контактах
+        # номер мог храниться в формате +7 (xxx) xxx-xx-xx.
+        for contact in ParentContact.objects.filter(user__isnull=True):
+            try:
+                matches_phone = normalize_phone(contact.phone) == user.phone
+            except ValueError:
+                matches_phone = False
+            if matches_phone:
+                contact.user = user
+                contact.save(update_fields=["user"])
 
         login(request, user)
 

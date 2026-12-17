@@ -1,5 +1,3 @@
-import re
-
 from rest_framework import serializers
 
 from apps.accounts.phone import normalize_phone
@@ -9,12 +7,6 @@ from .models import (
     GroupMembership,
     ParentContact,
 )
-
-
-def normalize_phone(value):
-    """Приводит номер телефона к единому формату."""
-
-    return re.sub(r"[\s()-]", "", value)
 
 
 class GroupSummarySerializer(serializers.ModelSerializer):
