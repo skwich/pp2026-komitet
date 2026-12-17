@@ -137,6 +137,16 @@ function AccountMenu() {
 
       {isOpen && (
         <div className="account-dropdown">
+          <button
+            type="button"
+            className="account-notifications"
+            onClick={() => {
+              setIsOpen(false);
+              navigate("/notifications");
+            }}
+          >
+            Уведомления
+          </button>
           {error && (
             <p className="account-error" role="alert">
               {error}

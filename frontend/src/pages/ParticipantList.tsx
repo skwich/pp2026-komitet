@@ -50,6 +50,7 @@ type ParticipantsState =
 function useFundraisingParticipants(
   fundraiserId: string,
   page: number,
+  search: string,
 ): {
   participants?: API.FundraisingParticipant[];
   count?: number;
@@ -62,7 +63,7 @@ function useFundraisingParticipants(
 
     let active = true;
     setResult({ fundraiserId, status: "loading" });
-    API.getParticipants(fundraiserId, page).then(
+    API.getParticipants(fundraiserId, page, search).then(
       (data) => {
         if (active) setResult({ fundraiserId, status: "loaded", data });
       },
@@ -73,7 +74,7 @@ function useFundraisingParticipants(
     return () => {
       active = false;
     };
-  }, [fundraiserId, page]);
+  }, [fundraiserId, page, search]);
 
   if (!fundraiserId) return { message: "Не указан идентификатор сбора." };
   if (
@@ -148,6 +149,7 @@ function ParticipantList() {
   const { participants, count, message } = useFundraisingParticipants(
     fundraiserId,
     page,
+    search,
   );
 
   const query = search.trim().toLocaleLowerCase("ru-RU");

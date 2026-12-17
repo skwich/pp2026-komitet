@@ -32,6 +32,7 @@ export default function FundraisingCardPage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirmingId, setConfirmingId] = useState<number | null>(null);
 
   const loadSummary = useCallback(
     () =>
@@ -79,6 +80,26 @@ export default function FundraisingCardPage() {
       );
     } finally {
       setBusy(false);
+    }
+  };
+
+  const handleContributionDecision = async (
+    row: API.TableRow,
+    confirmation: "confirmed" | "rejected",
+  ) => {
+    setConfirmingId(row.id);
+    setNotice(null);
+    try {
+      await API.confirmContribution(id, row.id, confirmation);
+      setRows((current) => current.map((item) =>
+        item.id === row.id ? { ...item, confirmation } : item,
+      ));
+      await loadSummary();
+      setNotice(confirmation === "confirmed" ? "Взнос подтверждён" : "Взнос отклонён");
+    } catch (failure) {
+      setNotice(failure instanceof Error ? failure.message : "Не удалось обработать взнос");
+    } finally {
+      setConfirmingId(null);
     }
   };
 
@@ -196,23 +217,25 @@ export default function FundraisingCardPage() {
           <table className="fc-table">
             <thead>
               <tr>
-                <th>Ребенок</th>
+                <th>{tab === "contributions" ? "Ребёнок" : "Статья расходов"}</th>
                 <th>Дата</th>
-                <th>Статус подтверждения</th>
-                <th>Сумма взноса, ₽</th>
+                <th>{tab === "contributions" ? "Подтверждение" : "Источник оплаты"}</th>
+                <th>{tab === "contributions" ? "Сумма взноса, ₽" : "Сумма расхода, ₽"}</th>
+                <th>Чек</th>
+                <th>Действия</th>
               </tr>
             </thead>
             <tbody>
               {tableLoading && (
                 <tr>
-                  <td colSpan={4} className="fc-empty">
+                  <td colSpan={6} className="fc-empty">
                     Загрузка…
                   </td>
                 </tr>
               )}
               {!tableLoading && rows.length === 0 && (
                 <tr>
-                  <td colSpan={4} className="fc-empty">
+                  <td colSpan={6} className="fc-empty">
                     Пока ничего нет
                   </td>
                 </tr>
@@ -222,8 +245,29 @@ export default function FundraisingCardPage() {
                   <tr key={r.id}>
                     <td>{r.child_name}</td>
                     <td>{fmtDate(r.date)}</td>
-                    <td>{CONFIRMATION_LABEL[r.confirmation]}</td>
+                    <td>{tab === "contributions" ? CONFIRMATION_LABEL[r.confirmation] : r.payment_source === "treasurer_personal" ? "Личные средства казначея" : "Средства сбора"}</td>
                     <td>{fmtMoney(r.amount)}</td>
+                    <td>{r.receipt_url ? <a href={r.receipt_url} target="_blank" rel="noreferrer">Открыть</a> : "—"}</td>
+                    <td>
+                      {tab === "contributions" && r.confirmation === "pending" ? (
+                        <div className="fc-row-actions">
+                          <button
+                            type="button"
+                            disabled={confirmingId !== null || busy}
+                            onClick={() => void handleContributionDecision(r, "confirmed")}
+                          >
+                            {confirmingId === r.id ? "Сохранение…" : "Подтвердить"}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={confirmingId !== null || busy}
+                            onClick={() => void handleContributionDecision(r, "rejected")}
+                          >
+                            Отклонить
+                          </button>
+                        </div>
+                      ) : "—"}
+                    </td>
                   </tr>
                 ))}
             </tbody>

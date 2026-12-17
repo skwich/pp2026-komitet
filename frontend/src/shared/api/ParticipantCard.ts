@@ -15,6 +15,7 @@ export type Transaction = {
   id: string;
   date: string;
   operation: string;
+  confirmation?: "pending" | "confirmed" | "rejected";
   amount: Money;
   payment_method: PaymentMethod | null;
   receipt_url: string | null;
@@ -41,7 +42,7 @@ export function participantCardApi(fundraiserId: string, participantId: string) 
       }),
     recordContribution: (input: FormData) =>
       apiRequest<void>(`${path}contributions/`, { method: "POST", body: input }),
-    previewRefund: () => apiRequest<RefundPreview>(`${path}refund-preview/`, { cache: "no-store" }),
+    previewRefund: () => apiRequest<RefundPreview>(`${path}refund-preview/`, { method: "POST", body: JSON.stringify({}) }),
     recordRefund: (quoteId: string) =>
       apiRequest<void>(`${path}refunds/`, {
         method: "POST",

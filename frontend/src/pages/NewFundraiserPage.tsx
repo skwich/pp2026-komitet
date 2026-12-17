@@ -238,7 +238,7 @@ function NewFundraiserPage() {
     setSubmitting(true);
     setFeedback(null);
     try {
-      await fundraisingsApi.create({
+      const created = await fundraisingsApi.create({
         name,
         dueDate: field("dueDate"),
         fundraiserType: field(
@@ -256,7 +256,7 @@ function NewFundraiserPage() {
         paymentPhone: field("paymentPhone"),
         bank: field("bank"),
       });
-      void navigate("/fundraisings", { replace: true });
+      void navigate(`/fundraisings/${encodeURIComponent(created.id)}`, { replace: true });
     } catch (error) {
       const message = error instanceof Error ? error.message : "";
       setFeedback({

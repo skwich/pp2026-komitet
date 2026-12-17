@@ -17,6 +17,9 @@ const fundraisingStatusLabels = {
   closed: "Закрыт",
 } satisfies Record<FundraisingSummary["status"], string>;
 
+const formatMoney = (value: string | null) =>
+  value === null ? "—" : Number(value).toLocaleString("ru-RU", { maximumFractionDigits: 2 });
+
 type FundraisingsResult =
   | { status: "loading" }
   | { status: "error" }
@@ -147,9 +150,9 @@ function FundraisingsPage() {
                     {fundraisingStatusLabels[fundraising.status] ??
                       fundraising.status}
                   </td>
-                  <td>{fundraising.collected ?? "—"}</td>
-                  <td>{fundraising.spent ?? "—"}</td>
-                  <td>{fundraising.balance ?? "—"}</td>
+                  <td>{formatMoney(fundraising.collected)}</td>
+                  <td>{formatMoney(fundraising.spent)}</td>
+                  <td>{formatMoney(fundraising.balance)}</td>
                 </tr>
               ))}
               {visibleFundraisings.length === 0 && (
