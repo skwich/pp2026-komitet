@@ -25,9 +25,9 @@ export interface FundraisingSummary {
   dueDate: string;
   fundraiserType: "class-fund" | "targeted" | "global";
   status: "draft" | "active" | "closed";
-  collected: number | null;
-  spent: number | null;
-  balance: number | null;
+  collected: string | null;
+  spent: string | null;
+  balance: string | null;
 }
 
 export const fundraisingsApi = {
@@ -39,8 +39,8 @@ export const fundraisingsApi = {
     return fundraisings;
   },
 
-  create(input: CreateFundraisingInput): Promise<void> {
-    return apiRequest<void>(fundraisingsPath, {
+  create(input: CreateFundraisingInput): Promise<FundraisingSummary> {
+    return apiRequest<FundraisingSummary>(fundraisingsPath, {
       method: "POST",
       body: JSON.stringify(input),
     });

@@ -8,6 +8,7 @@ import type { Page } from "../shared/api/FundraisingCard";
 import "../css/ParticipantCardPage.css";
 
 const paymentMethods = { cash: "Наличные", transfer: "Перевод" };
+const confirmationLabels = { pending: "Ожидает", confirmed: "Подтверждён", rejected: "Отклонён" };
 
 export default function ParticipantCardPage() {
   const { fundraiserId = "", participantId = "" } = useParams();
@@ -101,9 +102,9 @@ function ParticipantCardView({ fundraiserId, participantId }: { fundraiserId: st
   }
 
   const permissions = card?.permissions;
-  const canEditCompanions = permissions?.edit_companions !== false;
-  const canRecordContribution = permissions?.record_contribution !== false;
-  const canRecordRefund = permissions?.record_refund !== false;
+  const canEditCompanions = Boolean(card && permissions?.edit_companions);
+  const canRecordContribution = Boolean(card && permissions?.record_contribution);
+  const canRecordRefund = Boolean(card && permissions?.record_refund);
   const currentHistory = history?.page === page ? history : undefined;
   const transactions = currentHistory?.data;
 
@@ -170,7 +171,7 @@ function ParticipantCardView({ fundraiserId, participantId }: { fundraiserId: st
               <h2>История взносов</h2>
               <div className="pc-table-wrap" role="region" aria-label="История взносов" tabIndex={0}>
                 <table>
-                  <thead><tr><th scope="col">Дата</th><th scope="col">Операция</th><th scope="col">Сумма, ₽</th><th scope="col">Способ</th></tr></thead>
+                  <thead><tr><th scope="col">Дата</th><th scope="col">Операция</th><th scope="col">Сумма, ₽</th><th scope="col">Способ</th><th scope="col">Подтверждение</th></tr></thead>
                   <tbody>
                     {transactions?.results.map((row) => (
                       <tr key={row.id}>
@@ -178,10 +179,11 @@ function ParticipantCardView({ fundraiserId, participantId }: { fundraiserId: st
                         <td>{row.operation}{row.receipt_url && <> · <a href={row.receipt_url} target="_blank" rel="noreferrer">Чек</a></>}</td>
                         <td>{row.amount ?? "—"}</td>
                         <td>{row.payment_method ? paymentMethods[row.payment_method] : "—"}</td>
+                        <td>{row.confirmation ? confirmationLabels[row.confirmation] : "—"}</td>
                       </tr>
                     ))}
                     {!transactions?.results.length && (
-                      <tr><td colSpan={4}>{!currentHistory ? "Загрузка истории…" : transactions ? "Операций пока нет" : "Не удалось загрузить историю"}</td></tr>
+                      <tr><td colSpan={5}>{!currentHistory ? "Загрузка истории…" : transactions ? "Операций пока нет" : "Не удалось загрузить историю"}</td></tr>
                     )}
                   </tbody>
                 </table>

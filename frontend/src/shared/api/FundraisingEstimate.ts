@@ -9,9 +9,9 @@ export type EstimateAmounts = {
 };
 
 export const divisionRules = {
-  equal_participants: "Поровну между участниками",
+  equal_participants: "Поровну между участниками сбора",
   equal_children: "Поровну между детьми",
-  by_items: "По статьям",
+  by_items: "Между всеми участниками и сопровождающими",
 };
 
 export type ExpenseInput = {

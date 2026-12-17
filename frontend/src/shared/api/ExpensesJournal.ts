@@ -13,6 +13,7 @@ export type Expense = {
   refund_amount: string | null;
   payment_source: PaymentSource;
   receipt_url: string | null;
+  net_amount: string;
 };
 
 export type ExpensePage = {

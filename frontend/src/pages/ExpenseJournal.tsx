@@ -51,6 +51,8 @@ export default function ExpenseJournalPage() {
   const [fundraising, setFundraising] =
     useState<FundraisingAPI.FundraisingSummary | null>(null);
   const [expenses, setExpenses] = useState<API.Expense[]>([]);
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
@@ -65,11 +67,12 @@ export default function ExpenseJournalPage() {
     try {
       const [fundraisingData, expensesData] = await Promise.all([
         FundraisingAPI.getFundraising(id),
-        API.getExpenses(id),
+        API.getExpenses(id, page),
       ]);
 
       setFundraising(fundraisingData);
       setExpenses(expensesData.results);
+      setTotal(expensesData.count);
     } catch (requestError) {
       setError(
         requestError instanceof Error
@@ -79,7 +82,7 @@ export default function ExpenseJournalPage() {
     } finally {
       setLoading(false);
     }
-  }, [id]);
+  }, [id, page]);
 
   useEffect(() => {
     loadData();
@@ -108,27 +111,35 @@ export default function ExpenseJournalPage() {
     event.preventDefault();
     setFormError(null);
 
-    const amount = Number(form.amount.replace(",", "."));
+    const amount = form.amount.trim().replace(",", ".");
     const refundAmount = form.refund_amount.trim()
-      ? Number(form.refund_amount.replace(",", "."))
+      ? form.refund_amount.trim().replace(",", ".")
       : null;
+    const isMoneyValue = (value: string) => /^\d+(\.\d{1,2})?$/.test(value);
+    const toCents = (value: string) => {
+      const [whole, fraction = ""] = value.split(".");
+      return Number(whole) * 100 + Number((fraction + "00").slice(0, 2));
+    };
 
     if (!form.date || !form.category.trim() || !form.amount.trim()) {
       setFormError("Заполните дату, статью расхода и сумму покупки.");
       return;
     }
 
-    if (!Number.isFinite(amount) || amount <= 0) {
-      setFormError("Введите корректную сумму покупки.");
+    if (!isMoneyValue(amount) || toCents(amount) <= 0) {
+      setFormError("Сумма покупки должна быть положительным числом с точностью до копеек.");
       return;
     }
 
-    if (
-      refundAmount !== null &&
-      (!Number.isFinite(refundAmount) || refundAmount < 0)
-    ) {
-      setFormError("Введите корректную сумму возврата.");
-      return;
+    if (refundAmount !== null) {
+      if (!isMoneyValue(refundAmount)) {
+        setFormError("Сумма возврата должна быть указана с точностью до копеек.");
+        return;
+      }
+      if (toCents(refundAmount) > toCents(amount)) {
+        setFormError("Сумма возврата не может быть больше суммы покупки.");
+        return;
+      }
     }
 
     setSaving(true);
@@ -137,16 +148,17 @@ export default function ExpenseJournalPage() {
       await API.createExpense(id, {
         date: form.date,
         category: form.category.trim(),
-        amount: String(amount),
+        amount,
         source: paymentSourceLabels[form.payment_source],
         description: form.description.trim(),
-        refund_amount: refundAmount === null ? "" : String(refundAmount),
+        refund_amount: refundAmount ?? "",
         payment_source: form.payment_source,
         receipt: form.receipt,
       });
 
       setForm(initialForm);
       setModalOpen(false);
+      setPage(1);
       await loadData();
     } catch (requestError) {
       setFormError(
@@ -236,6 +248,14 @@ export default function ExpenseJournalPage() {
             </tbody>
           </table>
         </div>
+
+        {Math.ceil(total / 20) > 1 && (
+          <div className="fc-pager" aria-label="Страницы журнала расходов">
+            <button type="button" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>‹</button>
+            <span>{page} / {Math.ceil(total / 20)}</span>
+            <button type="button" disabled={page >= Math.ceil(total / 20)} onClick={() => setPage((value) => value + 1)}>›</button>
+          </div>
+        )}
 
         <button
           className="expense-add-button"

@@ -8,6 +8,8 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.accounts.models import User
+
 from .models import (
     ClassGroup,
     Child,
@@ -53,15 +55,18 @@ def save_parent_contacts(child, parents):
         if contact:
             contact.full_name = full_name
             contact.is_active = True
+            if contact.user_id is None:
+                contact.user = User.objects.filter(phone=phone).first()
 
             contact.save(
-                update_fields=["full_name", "is_active"]
+                update_fields=["full_name", "is_active", "user"]
             )
         else:
             ParentContact.objects.create(
                 child=child,
                 full_name=full_name,
                 phone=phone,
+                user=User.objects.filter(phone=phone).first(),
             )
 
     # Контакты, которых больше нет в форме, перестают быть актуальными.

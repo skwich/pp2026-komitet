@@ -21,6 +21,8 @@ export type TableRow = {
   date: string | null;
   confirmation: Confirmation;
   amount: Money;
+  payment_source?: "fundraising" | "treasurer_personal";
+  receipt_url?: string | null;
 };
 
 export type FundraisingParticipant = {
@@ -49,8 +51,10 @@ export function getFundraising(id: string): Promise<FundraisingSummary> {
 export function getParticipants(
   id: string,
   page = 1,
+  search = "",
 ): Promise<Page<FundraisingParticipant>> {
   const query = new URLSearchParams({ page: String(page) });
+  if (search.trim()) query.set("search", search.trim());
   return apiRequest<Page<FundraisingParticipant>>(`${base(id)}/participants/?${query}`);
 }
 
@@ -61,6 +65,18 @@ export function getRows(
 ): Promise<Page<TableRow>> {
   const query = new URLSearchParams({ page: String(page) });
   return apiRequest<Page<TableRow>>(`${base(id)}/${tab}/?${query}`);
+}
+
+
+export function confirmContribution(
+  id: string,
+  contributionId: number,
+  confirmation: "confirmed" | "rejected",
+): Promise<{ id: number; confirmation: Confirmation }> {
+  return apiRequest(`${base(id)}/contributions/${contributionId}/confirmation/`, {
+    method: "PATCH",
+    body: JSON.stringify({ confirmation }),
+  });
 }
 
 export function publishFundraising(
