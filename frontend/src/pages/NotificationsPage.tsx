@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getNotifications, markNotificationRead } from "../shared/api/Notifications";
 import type { AppNotification } from "../shared/api/Notifications";
+import "../css/NotificationsPage.css";
 
 export default function NotificationsPage() {
   const [items, setItems] = useState<AppNotification[]>([]);
@@ -41,23 +42,26 @@ export default function NotificationsPage() {
   }
 
   return (
-    <main className="fc-page">
-      <section className="fc-card">
-        <header className="fc-header">
-          <h1 className="fc-title">Уведомления</h1>
-          <Link to="/section-selection">На главную</Link>
+    <main className="notifications-page">
+      <section className="notifications-card">
+        <header className="notifications-header">
+          <div>
+            <p className="notifications-eyebrow">Личный кабинет</p>
+            <h1>Уведомления</h1>
+          </div>
+          <Link to="/section-selection" className="notifications-home-link">На главную</Link>
         </header>
-        {error && <p role="alert">{error}</p>}
-        {loading ? <p role="status">Загрузка уведомлений…</p> : items.length === 0 ? <p>Уведомлений пока нет.</p> : (
+        {error && <p className="notifications-message notifications-message--error" role="alert">{error}</p>}
+        {loading ? <p className="notifications-empty" role="status">Загрузка уведомлений…</p> : items.length === 0 ? <p className="notifications-empty">Уведомлений пока нет.</p> : (
           <div className="notification-list">
             {items.map((item) => (
               <article key={item.id} className="notification-item">
                 <h2>{item.title}</h2>
                 <p>{item.message}</p>
-                <p><time dateTime={item.created_at}>{new Date(item.created_at).toLocaleString("ru-RU")}</time></p>
-                <div>
+                <p className="notification-date"><time dateTime={item.created_at}>{new Date(item.created_at).toLocaleString("ru-RU")}</time></p>
+                <div className="notification-actions">
                   {item.fundraising_id && <Link to="/my-children">Мои сборы</Link>}
-                  {!item.read_at ? <button type="button" disabled={busyId !== null} onClick={() => void markRead(item)}>{busyId === item.id ? "Сохранение…" : "Отметить прочитанным"}</button> : <span>Прочитано</span>}
+                  {!item.read_at ? <button type="button" disabled={busyId !== null} onClick={() => void markRead(item)}>{busyId === item.id ? "Сохранение…" : "Отметить прочитанным"}</button> : <span className="notification-read">Прочитано</span>}
                 </div>
               </article>
             ))}

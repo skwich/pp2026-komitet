@@ -173,6 +173,12 @@ def get_parent_fundraising_data(user):
                 "accrued": finance["accrued"],
                 "paid": finance["paid"],
                 "remaining": finance["remaining"],
+                "payment_details": {
+                    "recipient": fundraising.recipient,
+                    "payment_url": fundraising.payment_url,
+                    "payment_phone": fundraising.payment_phone,
+                    "bank": fundraising.bank,
+                },
             }
             collection_rows.append(row)
             child_row = children_rows[participant.child_id]
@@ -540,6 +546,7 @@ class ParentFamilyAccountView(APIView):
                 "id": f"participant-{item['participant_id']}",
                 "name": f"{item['fundraising_name']} — {item['child_name']}",
                 "amount": item["accrued"],
+                "payment_details": item["payment_details"],
             }
             for item in collections
         ]

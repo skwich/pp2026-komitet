@@ -67,6 +67,26 @@ export function getRows(
   return apiRequest<Page<TableRow>>(`${base(id)}/${tab}/?${query}`);
 }
 
+export type AddParticipantsResponse = {
+  added: number;
+  skipped: number;
+  message: string;
+};
+
+export function addParticipants(
+  id: string,
+  groupId: string,
+  participantIds: string[],
+): Promise<AddParticipantsResponse> {
+  return apiRequest<AddParticipantsResponse>(`${base(id)}/participants/`, {
+    method: "POST",
+    body: JSON.stringify({
+      groupIds: [Number(groupId)],
+      participantIds: participantIds.map(Number),
+    }),
+  });
+}
+
 
 export function confirmContribution(
   id: string,

@@ -255,6 +255,7 @@ function NewFundraiserPage() {
         paymentUrl: field("paymentUrl"),
         paymentPhone: field("paymentPhone"),
         bank: field("bank"),
+        publishImmediately: data.get("publishImmediately") === "on",
       });
       void navigate(`/fundraisings/${encodeURIComponent(created.id)}`, { replace: true });
     } catch (error) {
@@ -384,6 +385,17 @@ function NewFundraiserPage() {
                 ))}
               </div>
             </fieldset>
+
+            <label className="new-fundraiser-publish-option">
+              <input name="publishImmediately" type="checkbox" />
+              <span>
+                <strong>Опубликовать сразу</strong>
+                <small>
+                  Сбор станет доступен родителям сразу после создания. Смету или расходы
+                  можно будет добавить позднее.
+                </small>
+              </span>
+            </label>
 
             <section
               className="new-fundraiser-children"

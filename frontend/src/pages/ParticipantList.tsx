@@ -3,11 +3,14 @@ import type { ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import * as API from "../shared/api/FundraisingCard";
+import { groupsApi, type GroupSummary } from "../shared/api/GroupsList";
+import { groupParticipantsApi, type Participant } from "../shared/api/GroupEdit";
 import "../css/ParticipantList.css";
 
 function useFundraiserLinks() {
   const { fundraiserId = "" } = useParams();
   const [fundraiserName, setFundraiserName] = useState(`Сбор ${fundraiserId}`);
+  const [fundraisingStatus, setFundraisingStatus] = useState<API.FundraisingStatus>("draft");
 
   useEffect(() => {
     if (!fundraiserId) return;
@@ -16,7 +19,10 @@ function useFundraiserLinks() {
     setFundraiserName(`Сбор ${fundraiserId}`);
     API.getFundraising(fundraiserId).then(
       (fundraising) => {
-        if (active) setFundraiserName(fundraising.title);
+        if (active) {
+          setFundraiserName(fundraising.title);
+          setFundraisingStatus(fundraising.status);
+        }
       },
       () => undefined,
     );
@@ -31,6 +37,7 @@ function useFundraiserLinks() {
   return {
     fundraiserId,
     fundraiserName,
+    fundraisingStatus,
     cardHref: fundraiserPath,
     listHref: participantsPath,
     participantHref: (id: string) =>
@@ -51,6 +58,7 @@ function useFundraisingParticipants(
   fundraiserId: string,
   page: number,
   search: string,
+  refreshKey: number,
 ): {
   participants?: API.FundraisingParticipant[];
   count?: number;
@@ -74,7 +82,7 @@ function useFundraisingParticipants(
     return () => {
       active = false;
     };
-  }, [fundraiserId, page, search]);
+  }, [fundraiserId, page, search, refreshKey]);
 
   if (!fundraiserId) return { message: "Не указан идентификатор сбора." };
   if (
@@ -142,21 +150,107 @@ function formatMoney(value: string | null): string {
 }
 
 function ParticipantList() {
-  const { fundraiserId, fundraiserName, cardHref, participantHref } =
-    useFundraiserLinks();
+  const {
+    fundraiserId,
+    fundraiserName,
+    fundraisingStatus,
+    cardHref,
+    participantHref,
+  } = useFundraiserLinks();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const [refreshKey, setRefreshKey] = useState(0);
   const { participants, count, message } = useFundraisingParticipants(
     fundraiserId,
     page,
     search,
+    refreshKey,
   );
+
+  const [groups, setGroups] = useState<GroupSummary[]>([]);
+  const [groupsLoading, setGroupsLoading] = useState(true);
+  const [groupsError, setGroupsError] = useState("");
+  const [selectedGroupId, setSelectedGroupId] = useState("");
+  const [groupParticipants, setGroupParticipants] = useState<Participant[]>([]);
+  const [rosterLoading, setRosterLoading] = useState(false);
+  const [rosterError, setRosterError] = useState("");
+  const [selectedMembershipIds, setSelectedMembershipIds] = useState<string[]>([]);
+  const [adding, setAdding] = useState(false);
+  const [addFeedback, setAddFeedback] = useState<{ error: boolean; message: string } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    groupsApi.getGroups().then(
+      (data) => {
+        if (!active) return;
+        setGroups(data);
+        setSelectedGroupId((current) => current || data[0]?.id || "");
+        setGroupsError("");
+      },
+      (failure) => {
+        if (active) setGroupsError(failure instanceof Error ? failure.message : "Не удалось загрузить доступные группы.");
+      },
+    ).finally(() => {
+      if (active) setGroupsLoading(false);
+    });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!selectedGroupId) {
+      setGroupParticipants([]);
+      setSelectedMembershipIds([]);
+      return;
+    }
+
+    let active = true;
+    setRosterLoading(true);
+    setRosterError("");
+    setSelectedMembershipIds([]);
+    groupParticipantsApi.getGroup(selectedGroupId).then(
+      (group) => {
+        if (active) setGroupParticipants(group.participants);
+      },
+      (failure) => {
+        if (active) setRosterError(failure instanceof Error ? failure.message : "Не удалось загрузить участников группы.");
+      },
+    ).finally(() => {
+      if (active) setRosterLoading(false);
+    });
+    return () => { active = false; };
+  }, [selectedGroupId]);
 
   const query = search.trim().toLocaleLowerCase("ru-RU");
   const matches = (participants ?? []).filter(({ child_name }) =>
     child_name.toLocaleLowerCase("ru-RU").includes(query),
   );
   const totalPages = Math.max(1, Math.ceil((count ?? 0) / API.PAGE_SIZE));
+
+  function toggleMembership(id: string, checked: boolean) {
+    setSelectedMembershipIds((current) => checked
+      ? [...current, id]
+      : current.filter((value) => value !== id));
+  }
+
+  async function handleAddParticipants() {
+    if (!selectedGroupId || selectedMembershipIds.length === 0 || adding) return;
+    setAdding(true);
+    setAddFeedback(null);
+    try {
+      const result = await API.addParticipants(fundraiserId, selectedGroupId, selectedMembershipIds);
+      setAddFeedback({ error: false, message: result.message });
+      setSelectedMembershipIds([]);
+      setPage(1);
+      setRefreshKey((current) => current + 1);
+    } catch (failure) {
+      setAddFeedback({
+        error: true,
+        message: failure instanceof Error ? failure.message : "Не удалось добавить участников.",
+      });
+    } finally {
+      setAdding(false);
+    }
+  }
 
   return (
     <ParticipantPageLayout
@@ -165,6 +259,74 @@ function ParticipantList() {
       cardHref={cardHref}
       action={{ href: cardHref, label: "Карточка сбора" }}
     >
+      {fundraisingStatus !== "closed" && (
+        <section className="participant-add-panel" aria-labelledby="participant-add-title">
+          <div className="participant-add-heading">
+            <h2 id="participant-add-title">Добавить участников из разных групп</h2>
+            <p>Выберите одну из групп, где вы назначены казначеем, затем отметьте детей для добавления в этот сбор.</p>
+          </div>
+
+          {groupsError && <p className="participant-feedback participant-feedback--error" role="alert">{groupsError}</p>}
+          {groupsLoading ? (
+            <p role="status">Загрузка доступных групп…</p>
+          ) : groups.length === 0 ? (
+            <p>Нет доступных групп, в которых вы назначены казначеем.</p>
+          ) : (
+            <>
+              <label className="participant-add-group">
+                Группа
+                <select value={selectedGroupId} onChange={(event) => setSelectedGroupId(event.target.value)}>
+                  {groups.map((group) => (
+                    <option key={group.id} value={group.id}>{group.name || `Группа №${group.id}`}</option>
+                  ))}
+                </select>
+              </label>
+
+              <div className="participant-add-roster" aria-label="Участники выбранной группы">
+                {rosterLoading ? (
+                  <p role="status">Загружаем детей…</p>
+                ) : rosterError ? (
+                  <p className="participant-feedback participant-feedback--error" role="alert">{rosterError}</p>
+                ) : groupParticipants.length === 0 ? (
+                  <p>В выбранной группе пока нет участников.</p>
+                ) : (
+                  groupParticipants.map((participant) => (
+                    <label key={participant.id}>
+                      <input
+                        type="checkbox"
+                        checked={selectedMembershipIds.includes(participant.id)}
+                        onChange={(event) => toggleMembership(participant.id, event.target.checked)}
+                      />
+                      <span>{participant.childName}</span>
+                    </label>
+                  ))
+                )}
+              </div>
+
+              <div className="participant-add-actions">
+                <span>{selectedMembershipIds.length > 0 ? `Выбрано: ${selectedMembershipIds.length}` : "Отметьте одного или нескольких детей"}</span>
+                <button
+                  type="button"
+                  className="participant-add-submit"
+                  onClick={() => void handleAddParticipants()}
+                  disabled={adding || rosterLoading || !!rosterError || selectedMembershipIds.length === 0}
+                >
+                  {adding ? "Добавление…" : "Добавить в сбор"}
+                </button>
+              </div>
+            </>
+          )}
+          {addFeedback && (
+            <p className={`participant-feedback ${addFeedback.error ? "participant-feedback--error" : "participant-feedback--success"}`} role={addFeedback.error ? "alert" : "status"}>
+              {addFeedback.message}
+            </p>
+          )}
+        </section>
+      )}
+      {fundraisingStatus === "closed" && (
+        <p className="participant-closed-note">Сбор закрыт. Добавление участников недоступно.</p>
+      )}
+
       <div className="participant-filters">
         <label>
           Поиск ребёнка
@@ -226,7 +388,7 @@ function ParticipantList() {
 
       {totalPages > 1 && (
         <div className="fc-pager" aria-label="Страницы списка участников">
-          <button
+          <button type="button"
             disabled={page <= 1}
             onClick={() => setPage((current) => current - 1)}
           >
@@ -235,7 +397,7 @@ function ParticipantList() {
           <span>
             {page} / {totalPages}
           </span>
-          <button
+          <button type="button"
             disabled={page >= totalPages}
             onClick={() => setPage((current) => current + 1)}
           >

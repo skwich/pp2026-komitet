@@ -28,6 +28,7 @@ from .serializers import (
     FundraisingCreateSerializer,
     FundraisingParticipantSerializer,
     FundraisingSummarySerializer,
+    FundraisingAddParticipantsSerializer,
 )
 
 
@@ -109,11 +110,12 @@ class FundraisingListCreateView(APIView):
 
         main_assignment = assignments_by_group[group_ids[0]]
         calculation_basis = "estimate" if data["paymentMode"] == "before-purchases" else "actual-expenses"
+        publish_immediately = data.get("publishImmediately", False)
         fundraising = Fundraising.objects.create(
             name=data["name"],
             due_date=data["dueDate"],
             fundraiser_type=data["fundraiserType"],
-            status="draft",
+            status="active" if publish_immediately else "draft",
             payment_mode=data["paymentMode"],
             calculation_basis=calculation_basis,
             treasurer_assignment=main_assignment,
@@ -121,6 +123,7 @@ class FundraisingListCreateView(APIView):
             payment_url=data.get("paymentUrl", ""),
             payment_phone=data.get("paymentPhone", ""),
             bank=data.get("bank", ""),
+            published_at=timezone.now() if publish_immediately else None,
         )
 
         FundraisingGroup.objects.bulk_create([
@@ -143,7 +146,11 @@ class FundraisingListCreateView(APIView):
         response_data = FundraisingSummarySerializer(fundraising).data
         return Response({
             **response_data,
-            "message": "Черновик сбора успешно создан.",
+            "message": (
+                "Сбор успешно создан и опубликован."
+                if publish_immediately
+                else "Черновик сбора успешно создан."
+            ),
             "participantsCount": len(memberships),
             "groupsCount": len(group_ids),
         }, status=status.HTTP_201_CREATED)
@@ -185,6 +192,106 @@ class FundraisingParticipantsView(APIView):
         }
         serializer = FundraisingParticipantSerializer(page, many=True, context={"financials": financial_rows})
         return paginator.get_paginated_response(serializer.data)
+
+    @transaction.atomic
+    def post(self, request, fundraising_id):
+        """Добавляет выбранных детей из доступных казначею групп в сбор."""
+        fundraising = get_accessible_fundraising(request.user, fundraising_id)
+        fundraising = Fundraising.objects.select_for_update().get(pk=fundraising.pk)
+        if fundraising.status == "closed":
+            raise ValidationError("Нельзя добавлять участников в закрытый сбор.")
+
+        serializer = FundraisingAddParticipantsSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        group_ids = serializer.validated_data["groupIds"]
+        participant_ids = serializer.validated_data["participantIds"]
+
+        assignments = TreasurerAssignment.objects.filter(
+            user=request.user,
+            group_id__in=group_ids,
+            is_active=True,
+        ).values_list("group_id", flat=True)
+        if set(assignments) != set(group_ids):
+            raise PermissionDenied(
+                "Добавлять участников можно только из групп, где вы назначены казначеем."
+            )
+
+        memberships = list(
+            GroupMembership.objects.filter(
+                id__in=participant_ids,
+                group_id__in=group_ids,
+                is_active=True,
+            ).select_related("child", "group").order_by("id")
+        )
+        if len(memberships) != len(participant_ids):
+            raise ValidationError({
+                "participantIds": (
+                    "Один или несколько выбранных участников не найдены, неактивны "
+                    "или не принадлежат выбранным группам."
+                )
+            })
+
+        existing_child_ids = set(
+            FundraisingParticipant.objects.filter(
+                fundraising_group__fundraising=fundraising,
+            ).values_list("child_id", flat=True)
+        )
+        seen_child_ids = set(existing_child_ids)
+        new_memberships = []
+        skipped = 0
+        for membership in memberships:
+            if membership.child_id in seen_child_ids:
+                skipped += 1
+                continue
+            seen_child_ids.add(membership.child_id)
+            new_memberships.append(membership)
+
+        if not new_memberships:
+            return Response({
+                "added": 0,
+                "skipped": skipped,
+                "message": "Все выбранные дети уже включены в этот сбор.",
+            })
+
+        new_group_ids = sorted({membership.group_id for membership in new_memberships})
+        group_links = {
+            item.group_id: item
+            for item in FundraisingGroup.objects.filter(
+                fundraising=fundraising,
+                group_id__in=new_group_ids,
+            )
+        }
+        missing_group_ids = [group_id for group_id in new_group_ids if group_id not in group_links]
+        if missing_group_ids:
+            FundraisingGroup.objects.bulk_create([
+                FundraisingGroup(fundraising=fundraising, group_id=group_id)
+                for group_id in missing_group_ids
+            ])
+            group_links.update({
+                item.group_id: item
+                for item in FundraisingGroup.objects.filter(
+                    fundraising=fundraising,
+                    group_id__in=missing_group_ids,
+                )
+            })
+
+        FundraisingParticipant.objects.bulk_create([
+            FundraisingParticipant(
+                fundraising_group=group_links[membership.group_id],
+                child=membership.child,
+                is_participating=True,
+            )
+            for membership in new_memberships
+        ])
+
+        return Response({
+            "added": len(new_memberships),
+            "skipped": skipped,
+            "message": (
+                f"Добавлено участников: {len(new_memberships)}."
+                + (f" Уже состояли в сборе: {skipped}." if skipped else "")
+            ),
+        }, status=status.HTTP_201_CREATED)
 
 
 class FundraisingRowsView(APIView):
@@ -235,10 +342,6 @@ class FundraisingPublishView(APIView):
         if fundraising.status == "closed":
             raise ValidationError("Закрытый сбор нельзя опубликовать.")
         if fundraising.status == "draft":
-            if fundraising.calculation_basis == "estimate" and not fundraising.estimate_items.exists():
-                raise ValidationError("Перед публикацией добавьте хотя бы одну статью в смету.")
-            if fundraising.calculation_basis == "actual-expenses" and not fundraising.expenses.exists():
-                raise ValidationError("Перед публикацией добавьте фактические расходы.")
             fundraising.status = "active"
             fundraising.published_at = timezone.now()
             fundraising.save(update_fields=["status", "published_at"])

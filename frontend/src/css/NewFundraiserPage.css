@@ -234,6 +234,37 @@
   background: #edf4fa;
 }
 
+.new-fundraiser-publish-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 18px 6px 0 0;
+  padding: 12px 14px;
+  border: 1px solid #d5e0eb;
+  border-radius: 7px;
+  background: #f3f7fb;
+  color: #233d55;
+  cursor: pointer;
+}
+
+.new-fundraiser-publish-option input {
+  flex: 0 0 auto;
+  width: 17px;
+  height: 17px;
+  margin: 2px 0 0;
+  accent-color: #1d486e;
+}
+
+.new-fundraiser-publish-option span {
+  display: grid;
+  gap: 4px;
+}
+
+.new-fundraiser-publish-option small {
+  color: #647585;
+  line-height: 1.4;
+}
+
 .new-fundraiser-children {
   margin: 22px 6px 0 0;
 }

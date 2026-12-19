@@ -194,12 +194,40 @@
 
 .expenses-table th:first-child,
 .expenses-table td:first-child {
-  width: 50%;
+  width: 33%;
+}
+
+.expenses-table th:nth-child(2),
+.expenses-table td:nth-child(2) {
+  width: 47%;
 }
 
 .expenses-table th:last-child,
 .expenses-table td:last-child {
-  width: 50%;
+  width: 20%;
+}
+
+.payment-requisites {
+  display: grid;
+  gap: 4px;
+  line-height: 1.4;
+}
+
+.payment-requisites strong {
+  color: #303438;
+  font-weight: 600;
+}
+
+.payment-requisites a {
+  width: fit-content;
+  color: #1f4e79;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.payment-requisites-empty {
+  color: #888f96;
+  font-style: italic;
 }
 
 /* Пустые таблицы */
@@ -339,7 +367,7 @@
   }
 
   .account-table {
-    min-width: 540px;
+    min-width: 650px;
   }
 }
 
