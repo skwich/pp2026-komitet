@@ -17,6 +17,7 @@ export interface CreateFundraisingInput {
   paymentUrl: string;
   paymentPhone: string;
   bank: string;
+  publishImmediately: boolean;
 }
 
 export interface FundraisingSummary {

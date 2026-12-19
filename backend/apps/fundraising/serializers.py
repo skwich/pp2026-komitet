@@ -16,6 +16,7 @@ class FundraisingCreateSerializer(serializers.Serializer):
     paymentUrl = serializers.URLField(required=False, allow_blank=True, default="")
     paymentPhone = serializers.CharField(max_length=30, required=False, allow_blank=True, default="")
     bank = serializers.CharField(max_length=150, required=False, allow_blank=True, default="")
+    publishImmediately = serializers.BooleanField(required=False, default=False)
 
     def validate_name(self, value):
         value = value.strip()
@@ -128,3 +129,26 @@ class FundraisingParticipantSerializer(serializers.Serializer):
 
     def get_remaining(self, obj):
         return money_string(self._financials(obj)["remaining"])
+
+
+class FundraisingAddParticipantsSerializer(serializers.Serializer):
+    """Проверяет выбранные группы и участников при расширении сбора."""
+
+    groupIds = serializers.ListField(
+        child=serializers.IntegerField(min_value=1),
+        allow_empty=False,
+    )
+    participantIds = serializers.ListField(
+        child=serializers.IntegerField(min_value=1),
+        allow_empty=False,
+    )
+
+    def validate_groupIds(self, value):
+        if len(value) != len(set(value)):
+            raise serializers.ValidationError("Одна группа указана несколько раз.")
+        return value
+
+    def validate_participantIds(self, value):
+        if len(value) != len(set(value)):
+            raise serializers.ValidationError("Один участник указан несколько раз.")
+        return value

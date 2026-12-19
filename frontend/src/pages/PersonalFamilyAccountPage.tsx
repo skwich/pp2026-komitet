@@ -155,21 +155,43 @@ function PersonalFamilyAccountPage() {
               <thead>
                 <tr>
                   <th>Сбор и ребёнок</th>
+                  <th>Реквизиты для оплаты</th>
                   <th>Начислено, ₽</th>
                 </tr>
               </thead>
               <tbody>
                 {loading ? (
-                  <tr><td colSpan={2} className="account-empty-state">Загрузка…</td></tr>
+                  <tr><td colSpan={3} className="account-empty-state">Загрузка…</td></tr>
                 ) : accountData?.expenses.length ? (
                   accountData.expenses.map((expense) => (
                     <tr key={expense.id}>
                       <td>{expense.name}</td>
+                      <td>
+                        <div className="payment-requisites">
+                          {expense.payment_details.recipient && (
+                            <span><strong>Получатель:</strong> {expense.payment_details.recipient}</span>
+                          )}
+                          {expense.payment_details.bank && (
+                            <span><strong>Банк:</strong> {expense.payment_details.bank}</span>
+                          )}
+                          {expense.payment_details.payment_phone && (
+                            <span><strong>Телефон:</strong> {expense.payment_details.payment_phone}</span>
+                          )}
+                          {expense.payment_details.payment_url && (
+                            <a href={expense.payment_details.payment_url} target="_blank" rel="noreferrer">
+                              Открыть ссылку для оплаты
+                            </a>
+                          )}
+                          {!expense.payment_details.recipient && !expense.payment_details.bank && !expense.payment_details.payment_phone && !expense.payment_details.payment_url && (
+                            <span className="payment-requisites-empty">Реквизиты не указаны</span>
+                          )}
+                        </div>
+                      </td>
                       <td>{formatAmount(expense.amount)}</td>
                     </tr>
                   ))
                 ) : (
-                  <tr><td colSpan={2} className="account-empty-state">Начислений пока нет</td></tr>
+                  <tr><td colSpan={3} className="account-empty-state">Начислений пока нет</td></tr>
                 )}
               </tbody>
             </table>

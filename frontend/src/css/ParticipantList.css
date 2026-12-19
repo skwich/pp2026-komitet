@@ -241,3 +241,144 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.participant-add-panel {
+  display: grid;
+  gap: 12px;
+  margin: 18px 0 22px;
+  padding: 17px 18px;
+  border: 1px solid #d5e0eb;
+  border-radius: 9px;
+  background: #f7f9fc;
+}
+
+.participant-add-heading h2 {
+  margin: 0 0 5px;
+  color: #233d55;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.participant-add-heading p,
+.participant-add-panel > p {
+  margin: 0;
+  color: #65717c;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.participant-add-group {
+  display: grid;
+  gap: 5px;
+  width: min(320px, 100%);
+  font-size: 0.9rem;
+}
+
+.participant-add-group select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 39px;
+  padding: 7px 12px;
+  border: 1px solid #d5dce5;
+  border-radius: 5px;
+  background: #fff;
+  color: #253746;
+  font: inherit;
+}
+
+.participant-add-roster {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px 18px;
+  max-height: 190px;
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid #e0e6ee;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.participant-add-roster > p {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #65717c;
+}
+
+.participant-add-roster label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  color: #303b45;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.participant-add-roster input {
+  flex: 0 0 auto;
+  margin: 2px 0 0;
+  accent-color: #1d486e;
+}
+
+.participant-add-roster span {
+  overflow-wrap: anywhere;
+}
+
+.participant-add-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  color: #65717c;
+  font-size: 0.85rem;
+}
+
+.participant-add-submit {
+  min-height: 38px;
+  padding: 8px 17px;
+  border: 0;
+  border-radius: 5px;
+  background: #1d486e;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.participant-add-submit:hover:not(:disabled) {
+  background: #173a59;
+}
+
+.participant-add-submit:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.participant-feedback {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.participant-feedback--error {
+  color: #a32929;
+}
+
+.participant-feedback--success {
+  color: #245c38;
+}
+
+.participant-closed-note {
+  margin: 14px 0;
+  padding: 11px 14px;
+  border-radius: 6px;
+  background: #f2f3f5;
+  color: #66717b;
+}
+
+@media (max-width: 600px) {
+  .participant-add-roster {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
