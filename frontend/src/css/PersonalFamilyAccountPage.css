@@ -89,6 +89,18 @@
 
 /* Кнопки */
 
+.personal-account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.personal-account-actions a {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
 .personal-account-primary-button {
   min-height: 38px;
   padding: 9px 20px;
@@ -376,7 +388,7 @@
 @media print {
   .personal-account-header,
   .payment-history-header,
-  .personal-account-title-row button {
+  .personal-account-actions {
     display: none;
   }
 
