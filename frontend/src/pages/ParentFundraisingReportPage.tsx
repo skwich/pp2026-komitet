@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { getMyChildrenOverview, type ParentChild } from "../shared/api/ParentFinance";
+import { getParentFundraisingReport } from "../shared/api/ParentFundraisingReport";
 import { useFundraisingReport } from "../shared/hooks/useFundraisingReport";
 import "../css/ParentFundraisingReportPage.css";
 
@@ -53,7 +54,7 @@ function FundraisingSelection() {
 }
 
 function ParentReport({ id }: { id: string }) {
-  const { report, error } = useFundraisingReport(id);
+  const { report, error } = useFundraisingReport(id, getParentFundraisingReport);
   const card = useRef<HTMLDialogElement>(null);
 
   return (

@@ -1,6 +1,6 @@
 import { Link, useParams } from "react-router-dom";
 import { useFundraisingReport } from "../shared/hooks/useFundraisingReport";
-import type { FundraisingReport } from "../shared/api/FundraisingReport";
+import { getFundraisingReport, type FundraisingReport } from "../shared/api/FundraisingReport";
 
 const money = (value: string | null) =>
   value === null ? "—" : `${Number(value).toLocaleString("ru-RU", { maximumFractionDigits: 2 })} ₽`;
@@ -15,7 +15,7 @@ const statusLabels = {
 
 export default function FundraisingReportPage() {
   const { id = "" } = useParams();
-  const { report, error } = useFundraisingReport(id);
+  const { report, error } = useFundraisingReport(id, getFundraisingReport);
 
   if (error) return <main className="fc-page"><p role="alert">{error}</p></main>;
   if (!report) return <main className="fc-page"><p role="status">Загрузка отчёта…</p></main>;

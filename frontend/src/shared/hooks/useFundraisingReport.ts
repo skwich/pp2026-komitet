@@ -1,18 +1,20 @@
 import { useEffect, useState } from "react";
-import { getFundraisingReport, type FundraisingReport } from "../api/FundraisingReport";
 
-type ReportState = {
+type ReportState<T> = {
   id: string;
-  report?: FundraisingReport;
+  report?: T;
   error?: string;
 };
 
-export function useFundraisingReport(id: string) {
-  const [state, setState] = useState<ReportState>({ id });
+export function useFundraisingReport<T>(
+  id: string,
+  loadReport: (id: string, signal: AbortSignal) => Promise<T>,
+) {
+  const [state, setState] = useState<ReportState<T>>({ id });
 
   useEffect(() => {
     const controller = new AbortController();
-    getFundraisingReport(id, controller.signal).then(
+    loadReport(id, controller.signal).then(
       (report) => {
         if (!controller.signal.aborted) setState({ id, report });
       },
@@ -24,7 +26,7 @@ export function useFundraisingReport(id: string) {
       },
     );
     return () => controller.abort();
-  }, [id]);
+  }, [id, loadReport]);
 
   return state.id === id ? state : { id };
 }
