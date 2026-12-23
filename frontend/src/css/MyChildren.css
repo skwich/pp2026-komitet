@@ -239,11 +239,6 @@
   background: #fafcfe;
 }
 
-.my-children td a {
-  color: #1f4e79;
-  text-underline-offset: 2px;
-}
-
 .my-children td[colspan] {
   height: 66px;
   color: #7d8993;

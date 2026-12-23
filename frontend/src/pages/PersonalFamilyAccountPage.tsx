@@ -102,6 +102,10 @@ function PersonalFamilyAccountPage() {
     }
   }
 
+  function handleOpenReport() {
+    window.print();
+  }
+
   return (
     <div className="personal-account-page">
       <header className="personal-account-header">
@@ -118,19 +122,14 @@ function PersonalFamilyAccountPage() {
         <section className="personal-account-card">
           <div className="personal-account-title-row">
             <h1>Персональный счёт семьи</h1>
-            <div className="personal-account-actions">
-              <Link className="personal-account-primary-button" to="/personal-family-account/report">
-                Отчёт по сбору
-              </Link>
-              <button
-                type="button"
-                className="personal-account-primary-button"
-                onClick={() => window.print()}
-                disabled={!accountData}
-              >
-                Печать счёта
-              </button>
-            </div>
+            <button
+              type="button"
+              className="personal-account-primary-button"
+              onClick={handleOpenReport}
+              disabled={!accountData}
+            >
+              Открыть отчёт / печать
+            </button>
           </div>
 
           {loadError && <p role="alert">{loadError}</p>}

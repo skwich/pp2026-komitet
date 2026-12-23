@@ -11,7 +11,6 @@ import ParticipantList from "../pages/ParticipantList";
 import ParticipantCardPage from "../pages/ParticipantCardPage";
 import FundraisingCardPage from "../pages/FundraisingCard";
 import PersonalFamilyAccountPage from "../pages/PersonalFamilyAccountPage";
-import ParentFundraisingReportPage from "../pages/ParentFundraisingReportPage";
 import ExpenseJournalPage from "../pages/ExpenseJournal";
 import FundraisingEstimatePage from "../pages/FundraisingEstimatePage";
 import FundraisingReportPage from "../pages/FundraisingReportPage";
@@ -50,7 +49,6 @@ function App() {
         <Route path="/fundraisings/:id/report" element={<FundraisingReportPage />} />
         <Route path="/fundraisings/:id" element={<FundraisingCardPage />} />
         <Route path="/personal-family-account" element={<PersonalFamilyAccountPage />} />
-        <Route path="/personal-family-account/report/:id?" element={<ParentFundraisingReportPage />} />
         <Route path="/notifications" element={<NotificationsPage />} />
       </Route>
     </Routes>

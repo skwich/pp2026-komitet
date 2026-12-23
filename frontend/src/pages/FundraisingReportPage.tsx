@@ -1,5 +1,6 @@
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { useFundraisingReport } from "../shared/hooks/useFundraisingReport";
+import { getFundraisingReport } from "../shared/api/FundraisingReport";
 import type { FundraisingReport } from "../shared/api/FundraisingReport";
 
 const money = (value: string | null) =>
@@ -15,7 +16,26 @@ const statusLabels = {
 
 export default function FundraisingReportPage() {
   const { id = "" } = useParams();
-  const { report, error } = useFundraisingReport(id);
+  const [report, setReport] = useState<FundraisingReport>();
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    getFundraisingReport(id, controller.signal).then(
+      (data) => {
+        if (!controller.signal.aborted) {
+          setReport(data);
+          setError("");
+        }
+      },
+      (failure) => {
+        if (!controller.signal.aborted) {
+          setError(failure instanceof Error ? failure.message : "Не удалось загрузить отчёт.");
+        }
+      },
+    );
+    return () => controller.abort();
+  }, [id]);
 
   if (error) return <main className="fc-page"><p role="alert">{error}</p></main>;
   if (!report) return <main className="fc-page"><p role="status">Загрузка отчёта…</p></main>;

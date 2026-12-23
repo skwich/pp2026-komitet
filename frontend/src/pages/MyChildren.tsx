@@ -124,11 +124,7 @@ function MyChildrenPage() {
                     <tbody>
                       {collections.map((collection) => (
                         <tr key={collection.id}>
-                          <td>
-                            <Link to={`/personal-family-account/report/${collection.id}`}>
-                              {collection.name}
-                            </Link>
-                          </td>
+                          <td>{collection.name}</td>
                           <td>{statusLabels[collection.status]}</td>
                           <td>{formatDate(collection.due_date)}</td>
                           <td>{formatMoney(collection.accrued)}</td>
