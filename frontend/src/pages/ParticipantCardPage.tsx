@@ -3,7 +3,7 @@ import type { FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import editIcon from "../assets/icons/edit.svg";
 import { participantCardApi } from "../shared/api/ParticipantCard";
-import type { ParticipantCard, RefundPreview, Transaction } from "../shared/api/ParticipantCard";
+import type { ParticipantCard, Transaction } from "../shared/api/ParticipantCard";
 import type { Page } from "../shared/api/FundraisingCard";
 import "../css/ParticipantCardPage.css";
 
@@ -24,7 +24,6 @@ function ParticipantCardView({ fundraiserId, participantId }: { fundraiserId: st
   const [revision, setRevision] = useState(0);
   const [editing, setEditing] = useState(false);
   const [receiptUrl, setReceiptUrl] = useState<string>();
-  const [preview, setPreview] = useState<RefundPreview>();
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ error: boolean; text: string }>();
 
@@ -62,7 +61,6 @@ function ParticipantCardView({ fundraiserId, participantId }: { fundraiserId: st
     try {
       await action();
       if (success) {
-        setPreview(undefined);
         setRevision((value) => value + 1);
         setFeedback({ error: false, text: success });
       }
@@ -104,7 +102,6 @@ function ParticipantCardView({ fundraiserId, participantId }: { fundraiserId: st
   const permissions = card?.permissions;
   const canEditCompanions = Boolean(card && permissions?.edit_companions);
   const canRecordContribution = Boolean(card && permissions?.record_contribution);
-  const canRecordRefund = Boolean(card && permissions?.record_refund);
   const currentHistory = history?.page === page ? history : undefined;
   const transactions = currentHistory?.data;
 
@@ -226,26 +223,6 @@ function ParticipantCardView({ fundraiserId, participantId }: { fundraiserId: st
               </form>
             </section>
 
-            <section className="pc-panel">
-              <h2>Возврат средств</h2>
-              <button type="button" className="pc-calculate" disabled={busy || !canRecordRefund} onClick={() => {
-                setPreview(undefined);
-                void run(async () => setPreview(await api.previewRefund()));
-              }}>Рассчитать возврат средств</button>
-              <dl className="pc-values">
-                <div><dt>Остаток фонда</dt><dd>{preview?.fund_balance ?? "—"}</dd></div>
-                <div><dt>Число участников (с уходящим ребёнком)</dt><dd>{preview?.participant_count ?? "—"}</dd></div>
-                <div><dt><strong>Сумма возврата</strong></dt><dd><strong>{preview?.amount ?? "—"}</strong></dd></div>
-              </dl>
-              <button type="button" className="pc-primary" disabled={busy || !canRecordRefund || !preview?.quote_id || Number(preview.amount) <= 0} onClick={() => {
-                if (preview && window.confirm(`Зафиксировать возврат на сумму ${preview.amount} ₽?`)) {
-                  void run(async () => {
-                    await api.recordRefund(preview.quote_id);
-                    setPage(1);
-                  }, "Возврат зафиксирован");
-                }
-              }}>Зафиксировать возврат</button>
-            </section>
           </div>
         </div>
       </main>

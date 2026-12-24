@@ -6,7 +6,6 @@ from .models import (
     FundraisingExpense,
     ParticipantCompanions,
     ParticipantDiscount,
-    ParticipantRefund,
     ParticipantSettlement,
 )
 
@@ -34,5 +33,4 @@ class FundraisingExpenseAdmin(admin.ModelAdmin):
 
 admin.site.register(ParticipantCompanions)
 admin.site.register(ParticipantDiscount)
-admin.site.register(ParticipantRefund)
 admin.site.register(ParticipantSettlement)

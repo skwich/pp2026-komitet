@@ -236,7 +236,7 @@ class FundraisingExpense(models.Model):
 
 
 class RefundQuote(models.Model):
-    """Одноразовый расчёт возврата, который подтверждается казначеем."""
+    """Устаревшая модель расчёта возврата; новые операции через API отключены."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     participant = models.ForeignKey(
@@ -256,7 +256,7 @@ class RefundQuote(models.Model):
 
 
 class ParticipantRefund(models.Model):
-    """Зафиксированный возврат денег участнику."""
+    """Историческая запись возврата; создание новых записей в приложении отключено."""
 
     participant = models.ForeignKey(
         FundraisingParticipant,

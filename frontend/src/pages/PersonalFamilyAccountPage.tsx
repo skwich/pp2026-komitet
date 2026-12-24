@@ -122,14 +122,6 @@ function PersonalFamilyAccountPage() {
               <Link className="personal-account-primary-button" to="/personal-family-account/report">
                 Отчёт по сбору
               </Link>
-              <button
-                type="button"
-                className="personal-account-primary-button"
-                onClick={() => window.print()}
-                disabled={!accountData}
-              >
-                Печать счёта
-              </button>
             </div>
           </div>
 
@@ -164,33 +156,49 @@ function PersonalFamilyAccountPage() {
                 {loading ? (
                   <tr><td colSpan={3} className="account-empty-state">Загрузка…</td></tr>
                 ) : accountData?.expenses.length ? (
-                  accountData.expenses.map((expense) => (
-                    <tr key={expense.id}>
-                      <td>{expense.name}</td>
-                      <td>
-                        <div className="payment-requisites">
-                          {expense.payment_details.recipient && (
-                            <span><strong>Получатель:</strong> {expense.payment_details.recipient}</span>
-                          )}
-                          {expense.payment_details.bank && (
-                            <span><strong>Банк:</strong> {expense.payment_details.bank}</span>
-                          )}
-                          {expense.payment_details.payment_phone && (
-                            <span><strong>Телефон:</strong> {expense.payment_details.payment_phone}</span>
-                          )}
-                          {expense.payment_details.payment_url && (
-                            <a href={expense.payment_details.payment_url} target="_blank" rel="noreferrer">
-                              Открыть ссылку для оплаты
-                            </a>
-                          )}
-                          {!expense.payment_details.recipient && !expense.payment_details.bank && !expense.payment_details.payment_phone && !expense.payment_details.payment_url && (
-                            <span className="payment-requisites-empty">Реквизиты не указаны</span>
-                          )}
-                        </div>
-                      </td>
-                      <td>{formatAmount(expense.amount)}</td>
-                    </tr>
-                  ))
+                  accountData.expenses.map((expense) => {
+                    // Защита от ответа старой версии API, где payment_details ещё не было.
+                    const paymentDetails = expense.payment_details ?? {
+                      recipient: "",
+                      bank: "",
+                      payment_phone: "",
+                      payment_url: "",
+                    };
+                    const hasPaymentDetails = Boolean(
+                      paymentDetails.recipient ||
+                      paymentDetails.bank ||
+                      paymentDetails.payment_phone ||
+                      paymentDetails.payment_url
+                    );
+
+                    return (
+                      <tr key={expense.id}>
+                        <td>{expense.name}</td>
+                        <td>
+                          <div className="payment-requisites">
+                            {paymentDetails.recipient && (
+                              <span><strong>Получатель:</strong> {paymentDetails.recipient}</span>
+                            )}
+                            {paymentDetails.bank && (
+                              <span><strong>Банк:</strong> {paymentDetails.bank}</span>
+                            )}
+                            {paymentDetails.payment_phone && (
+                              <span><strong>Телефон:</strong> {paymentDetails.payment_phone}</span>
+                            )}
+                            {paymentDetails.payment_url && (
+                              <a href={paymentDetails.payment_url} target="_blank" rel="noreferrer">
+                                Открыть ссылку для оплаты
+                              </a>
+                            )}
+                            {!hasPaymentDetails && (
+                              <span className="payment-requisites-empty">Реквизиты не указаны</span>
+                            )}
+                          </div>
+                        </td>
+                        <td>{formatAmount(expense.amount)}</td>
+                      </tr>
+                    );
+                  })
                 ) : (
                   <tr><td colSpan={3} className="account-empty-state">Начислений пока нет</td></tr>
                 )}

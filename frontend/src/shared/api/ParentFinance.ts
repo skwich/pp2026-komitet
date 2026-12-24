@@ -39,18 +39,19 @@ export type ParentContributionTarget = {
   remaining: string;
 };
 
-export type FundraisingPaymentDetails = {
+export type FamilyPaymentDetails = {
   recipient: string;
-  payment_url: string;
-  payment_phone: string;
   bank: string;
+  payment_phone: string;
+  payment_url: string;
 };
 
 export type FamilyExpense = {
   id: string;
   name: string;
   amount: string;
-  payment_details: FundraisingPaymentDetails;
+  // Необязательное поле оставлено для совместимости со старой версией backend.
+  payment_details?: FamilyPaymentDetails | null;
 };
 
 export type FamilyPayment = {

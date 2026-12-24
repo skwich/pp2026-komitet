@@ -1,12 +1,10 @@
 from collections import defaultdict
-from datetime import timedelta
 from decimal import Decimal
 
 from django.db import transaction
 from django.http import FileResponse
 from django.db.models import Count, F, Q, Sum
 from django.shortcuts import get_object_or_404
-from django.utils import timezone
 
 from rest_framework import status
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -21,7 +19,6 @@ from apps.groups.models import Child, ParentContact
 from .calculations import (
     ZERO,
     build_participant_rows,
-    create_refund_preview,
     get_accrual_snapshot,
     get_estimate_totals,
     get_finance_overview,
@@ -36,9 +33,6 @@ from .models import (
     FundraisingExpense,
     ParticipantCompanions,
     ParticipantDiscount,
-    ParticipantRefund,
-    ParticipantSettlement,
-    RefundQuote,
 )
 from .serializers import (
     CompanionWriteSerializer,
@@ -49,7 +43,6 @@ from .serializers import (
     ExpenseWriteSerializer,
     EstimateItemWriteSerializer,
     ParticipantDiscountWriteSerializer,
-    RefundRecordSerializer,
 )
 
 
@@ -173,12 +166,6 @@ def get_parent_fundraising_data(user):
                 "accrued": finance["accrued"],
                 "paid": finance["paid"],
                 "remaining": finance["remaining"],
-                "payment_details": {
-                    "recipient": fundraising.recipient,
-                    "payment_url": fundraising.payment_url,
-                    "payment_phone": fundraising.payment_phone,
-                    "bank": fundraising.bank,
-                },
             }
             collection_rows.append(row)
             child_row = children_rows[participant.child_id]
@@ -327,7 +314,6 @@ class ParticipantCardView(APIView):
         participant = get_fundraising_participant(fundraising, participant_id)
         companions, _ = ParticipantCompanions.objects.get_or_create(participant=participant)
         financials = get_participant_financials(participant, fundraising)
-        has_settlement = ParticipantSettlement.objects.filter(participant=participant).exists()
         parents = participant.child.parent_contacts.filter(is_active=True).select_related("user").order_by("id")
         return Response({
             "id": str(participant.id),
@@ -349,10 +335,8 @@ class ParticipantCardView(APIView):
             "permissions": {
                 "edit_companions": participant.is_participating and fundraising.status != "closed",
                 "record_contribution": participant.is_participating and fundraising.status == "active",
-                "record_refund": participant.is_participating and fundraising.status == "active" and get_finance_overview(fundraising)["cash_balance"] > ZERO,
             },
             "is_participating": participant.is_participating,
-            "settled": has_settlement,
         })
 
 
@@ -373,18 +357,6 @@ class ParticipantTransactionsView(APIView):
                 "amount": money_string(item.amount),
                 "payment_method": item.payment_method,
                 "receipt_url": receipt_api_url(request, item.fundraising_id, "contributions", item.id) if item.receipt else None,
-                "sort_key": (item.date.isoformat(), item.id),
-            })
-        refunds = ParticipantRefund.objects.filter(participant=participant).order_by("-date", "-id")
-        for item in refunds:
-            rows.append({
-                "id": f"refund-{item.id}",
-                "date": item.date.isoformat(),
-                "operation": "Возврат средств",
-                "confirmation": "confirmed",
-                "amount": money_string(item.amount),
-                "payment_method": None,
-                "receipt_url": None,
                 "sort_key": (item.date.isoformat(), item.id),
             })
         rows.sort(key=lambda row: row["sort_key"], reverse=True)
@@ -453,73 +425,6 @@ class ParticipantContributionView(APIView):
         return Response({"id": contribution.id, "confirmation": contribution.confirmation}, status=status.HTTP_201_CREATED)
 
 
-class ParticipantRefundPreviewView(APIView):
-    permission_classes = [IsAuthenticated]
-
-    def post(self, request, fundraising_id, participant_id):
-        fundraising = get_accessible_fundraising(request, fundraising_id)
-        participant = get_fundraising_participant(fundraising, participant_id)
-        if fundraising.status != "active":
-            raise ValidationError("Возврат можно рассчитать только для опубликованного сбора.")
-        try:
-            result = create_refund_preview(participant)
-        except ValueError as error:
-            raise ValidationError(str(error))
-        return Response(result)
-
-
-class ParticipantRefundView(APIView):
-    permission_classes = [IsAuthenticated]
-
-    @transaction.atomic
-    def post(self, request, fundraising_id, participant_id):
-        fundraising = get_accessible_fundraising(request, fundraising_id)
-        fundraising = Fundraising.objects.select_for_update().get(pk=fundraising.pk)
-        ensure_not_closed(fundraising)
-        participant = get_fundraising_participant(fundraising, participant_id)
-        serializer = RefundRecordSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        quote = get_object_or_404(
-            RefundQuote.objects.select_for_update().filter(participant=participant),
-            pk=serializer.validated_data["quote_id"],
-        )
-        if quote.used_at or ParticipantSettlement.objects.filter(participant=participant).exists():
-            raise ValidationError("Этот расчёт уже был использован.")
-        if timezone.now() - quote.created_at > timedelta(minutes=15):
-            raise ValidationError("Срок действия расчёта истёк. Рассчитайте возврат повторно.")
-        if not participant.is_participating:
-            raise ValidationError("Участник уже вышел из сбора.")
-
-        overview = get_finance_overview(fundraising)
-        if (
-            money(overview["cash_balance"]) != money(quote.fund_balance)
-            or overview["active_participant_count"] != quote.participant_count
-        ):
-            raise ValidationError("Финансовые данные изменились. Рассчитайте возврат повторно.")
-        if quote.amount <= ZERO:
-            raise ValidationError("Сумма возврата равна нулю.")
-
-        participant_finances = get_participant_financials(participant, fundraising)
-        final_accrued = max(ZERO, money(participant_finances["accrued"] - quote.amount))
-        ParticipantRefund.objects.create(
-            participant=participant,
-            fundraising=fundraising,
-            quote=quote,
-            amount=quote.amount,
-            created_by=request.user,
-        )
-        ParticipantSettlement.objects.create(
-            participant=participant,
-            accrued_at_exit=final_accrued,
-            refund_amount=quote.amount,
-        )
-        participant.is_participating = False
-        participant.save(update_fields=["is_participating"])
-        quote.used_at = timezone.now()
-        quote.save(update_fields=["used_at"])
-        return Response({"amount": money_string(quote.amount), "status": "refunded"}, status=status.HTTP_201_CREATED)
-
-
 class ParentChildrenOverviewView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -541,15 +446,30 @@ class ParentFamilyAccountView(APIView):
         total_paid = money(sum((Decimal(item["paid"]) for item in collections), ZERO))
         total_remaining = money(sum((Decimal(item["remaining"]) for item in collections), ZERO))
 
-        expenses = [
-            {
+        # Реквизиты оплаты хранятся у самого сбора. Загружаем их одним запросом,
+        # чтобы не выполнять отдельный запрос для каждой строки (ребёнок + сбор).
+        fundraising_ids = {item["fundraising_id"] for item in collections}
+        fundraisings_by_id = {
+            fundraising.id: fundraising
+            for fundraising in Fundraising.objects.filter(pk__in=fundraising_ids).only(
+                "id", "recipient", "bank", "payment_phone", "payment_url"
+            )
+        }
+
+        expenses = []
+        for item in collections:
+            fundraising = fundraisings_by_id.get(item["fundraising_id"])
+            expenses.append({
                 "id": f"participant-{item['participant_id']}",
                 "name": f"{item['fundraising_name']} — {item['child_name']}",
                 "amount": item["accrued"],
-                "payment_details": item["payment_details"],
-            }
-            for item in collections
-        ]
+                "payment_details": {
+                    "recipient": fundraising.recipient if fundraising else "",
+                    "bank": fundraising.bank if fundraising else "",
+                    "payment_phone": fundraising.payment_phone if fundraising else "",
+                    "payment_url": fundraising.payment_url if fundraising else "",
+                },
+            })
 
         payments = []
         if participants:
@@ -572,22 +492,6 @@ class ParentFamilyAccountView(APIView):
                     "status": f"{item.participant.child.full_name} — {item.fundraising.name}",
                     "operation": "Взнос",
                     "receipt_url": receipt_api_url(request, item.fundraising_id, "contributions", item.id) if item.receipt else None,
-                })
-
-            refunds = (
-                ParticipantRefund.objects.filter(participant__in=participants)
-                .select_related("participant__child", "fundraising")
-                .order_by("-date", "-id")
-            )
-            for item in refunds:
-                payments.append({
-                    "id": f"refund-{item.id}",
-                    "date": item.date.isoformat(),
-                    "amount": money_string(-item.amount),
-                    "confirmation": "Подтверждён",
-                    "status": f"{item.participant.child.full_name} — {item.fundraising.name}",
-                    "operation": "Возврат средств",
-                    "receipt_url": None,
                 })
 
         payments.sort(key=lambda row: (row["date"], row["id"]), reverse=True)
@@ -761,11 +665,30 @@ class ContributionReceiptView(APIView):
 
 
 class FundraisingExpenseReceiptView(APIView):
-    """Чек расхода доступен только казначею соответствующего сбора."""
+    """Чек расхода доступен казначею сбора и родителям его участников."""
     permission_classes = [IsAuthenticated]
 
     def get(self, request, fundraising_id, expense_id):
-        fundraising = get_accessible_fundraising(request, fundraising_id)
+        fundraising = get_object_or_404(Fundraising, pk=fundraising_id)
+        is_treasurer = Fundraising.objects.filter(pk=fundraising_id).annotate(
+            total_group_count=Count("fundraising_groups__group_id", distinct=True),
+            accessible_group_count=Count(
+                "fundraising_groups__group_id",
+                filter=Q(
+                    fundraising_groups__group__treasurer_assignments__user=request.user,
+                    fundraising_groups__group__treasurer_assignments__is_active=True,
+                ),
+                distinct=True,
+            ),
+        ).filter(total_group_count__gt=0, total_group_count=F("accessible_group_count")).exists()
+        is_parent = FundraisingParticipant.objects.filter(
+            fundraising_group__fundraising=fundraising,
+            child__parent_contacts__user=request.user,
+            child__parent_contacts__is_active=True,
+        ).exists()
+        if not (is_treasurer or is_parent):
+            raise PermissionDenied("У вас нет доступа к чеку этого сбора.")
+
         expense = get_object_or_404(
             FundraisingExpense,
             fundraising=fundraising,
@@ -815,5 +738,46 @@ class FundraisingReportView(APIView):
                 "treasurer_personal_expenses": money_string(overview["treasurer_personal_expenses"]),
             },
             "participants": participant_rows,
+            "expenses": expense_rows,
+        })
+
+
+class ParentFundraisingReportView(APIView):
+    """Отчёт о сборах и расходах, доступный родителю участника сбора."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, fundraising_id):
+        fundraising = get_object_or_404(
+            Fundraising.objects.filter(
+                status__in=["active", "closed"],
+                fundraising_groups__participants__child__parent_contacts__user=request.user,
+                fundraising_groups__participants__child__parent_contacts__is_active=True,
+            ).distinct(),
+            pk=fundraising_id,
+        )
+
+        overview = get_finance_overview(fundraising)
+        expenses = FundraisingExpense.objects.filter(fundraising=fundraising).order_by("date", "id")
+        expense_rows = [
+            {
+                "id": item.id,
+                "category": item.category,
+                "net_amount": money_string(item.net_amount),
+                "receipt_url": receipt_api_url(request, item.fundraising_id, "expenses", item.id)
+                if item.receipt else None,
+            }
+            for item in expenses
+        ]
+
+        return Response({
+            "id": str(fundraising.id),
+            "title": fundraising.name,
+            "due_date": fundraising.due_date.isoformat(),
+            "totals": {
+                "paid": money_string(overview["paid"]),
+                "spent": money_string(overview["spent"]),
+                "cash_balance": money_string(overview["cash_balance"]),
+            },
             "expenses": expense_rows,
         })

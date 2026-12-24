@@ -1,10 +1,11 @@
 from decimal import Decimal
 
 from django.test import TestCase
+from rest_framework.test import APITestCase
 
 from apps.accounts.models import User
 from apps.fundraising.models import Fundraising, FundraisingGroup, FundraisingParticipant
-from apps.groups.models import ClassGroup, TreasurerAssignment, Child
+from apps.groups.models import ClassGroup, TreasurerAssignment, Child, ParentContact
 
 from .calculations import get_accrual_snapshot, get_estimate_totals, get_finance_overview
 from .models import (
@@ -185,7 +186,6 @@ class FinanceCalculationTests(TestCase):
         ParticipantSettlement.objects.create(
             participant=self.participant_one,
             accrued_at_exit=Decimal("100.00"),
-            refund_amount=Decimal("200.00"),
         )
         self.participant_one.is_participating = False
         self.participant_one.save(update_fields=["is_participating"])
@@ -197,3 +197,164 @@ class FinanceCalculationTests(TestCase):
         self.assertEqual(overview["accrued"], Decimal("700.00"))
         self.assertEqual(overview["remaining"], Decimal("600.00"))
         self.assertEqual(overview["active_participant_count"], 1)
+
+
+class ParentFundraisingReportApiTests(APITestCase):
+    def setUp(self):
+        self.parent = User.objects.create_user(
+            phone="+79990000991",
+            full_name="Тестовый Родитель",
+            password="test-password",
+        )
+        self.treasurer = User.objects.create_user(
+            phone="+79990000992",
+            full_name="Тестовый Казначей",
+            password="test-password",
+        )
+        self.group = ClassGroup.objects.create(name="6Б", created_by=self.treasurer)
+        assignment = TreasurerAssignment.objects.create(
+            group=self.group,
+            user=self.treasurer,
+            assigned_by=self.treasurer,
+        )
+        self.fundraising = Fundraising.objects.create(
+            name="Экскурсия",
+            fundraiser_type="targeted",
+            status="active",
+            due_date="2027-01-31",
+            payment_mode="before-purchases",
+            calculation_basis="estimate",
+            treasurer_assignment=assignment,
+        )
+        fundraising_group = FundraisingGroup.objects.create(
+            fundraising=self.fundraising,
+            group=self.group,
+        )
+        child = Child.objects.create(full_name="Иванов Иван")
+        self.participant = FundraisingParticipant.objects.create(
+            fundraising_group=fundraising_group,
+            child=child,
+        )
+        ParentContact.objects.create(
+            child=child,
+            full_name=self.parent.full_name,
+            phone=self.parent.phone,
+            user=self.parent,
+        )
+        Contribution.objects.create(
+            fundraising=self.fundraising,
+            participant=self.participant,
+            date="2026-12-20",
+            amount=Decimal("500.00"),
+            payment_method="transfer",
+            confirmation="confirmed",
+            created_by=self.treasurer,
+        )
+        FundraisingExpense.objects.create(
+            fundraising=self.fundraising,
+            date="2026-12-21",
+            category="Билеты",
+            amount=Decimal("120.00"),
+            payment_source="fundraising",
+            created_by=self.treasurer,
+        )
+
+    def test_parent_can_read_fundraising_report_for_own_child(self):
+        self.client.force_authenticate(self.parent)
+
+        response = self.client.get(
+            f"/api/fundraisings/{self.fundraising.id}/parent-report/"
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["title"], "Экскурсия")
+        self.assertEqual(response.data["totals"]["paid"], "500.00")
+        self.assertEqual(response.data["totals"]["spent"], "120.00")
+        self.assertEqual(response.data["totals"]["cash_balance"], "380.00")
+        self.assertEqual(len(response.data["expenses"]), 1)
+        self.assertEqual(response.data["expenses"][0]["category"], "Билеты")
+
+    def test_parent_cannot_read_report_for_unrelated_fundraising(self):
+        self.client.force_authenticate(self.treasurer)
+
+        response = self.client.get(
+            f"/api/fundraisings/{self.fundraising.id}/parent-report/"
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_participant_refund_endpoint_is_disabled(self):
+        self.client.force_authenticate(self.treasurer)
+
+        response = self.client.post(
+            f"/api/fundraisings/{self.fundraising.id}/participants/{self.participant.id}/refund-preview/",
+            {},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+
+class ParentFamilyAccountApiTests(APITestCase):
+    def setUp(self):
+        self.parent = User.objects.create_user(
+            phone="+79990000881",
+            full_name="Тестовый Родитель",
+            password="test-password",
+        )
+        self.treasurer = User.objects.create_user(
+            phone="+79990000882",
+            full_name="Тестовый Казначей",
+            password="test-password",
+        )
+        group = ClassGroup.objects.create(name="7А", created_by=self.treasurer)
+        assignment = TreasurerAssignment.objects.create(
+            group=group,
+            user=self.treasurer,
+            assigned_by=self.treasurer,
+        )
+        fundraising = Fundraising.objects.create(
+            name="Оплата экскурсии",
+            fundraiser_type="targeted",
+            status="active",
+            due_date="2027-02-01",
+            payment_mode="before-purchases",
+            calculation_basis="estimate",
+            treasurer_assignment=assignment,
+            recipient="Иванов Иван Иванович",
+            bank="Банк Тест",
+            payment_phone="+79990000000",
+            payment_url="https://example.com/pay",
+        )
+        fundraising_group = FundraisingGroup.objects.create(
+            fundraising=fundraising,
+            group=group,
+        )
+        child = Child.objects.create(full_name="Иванов Иван")
+        FundraisingParticipant.objects.create(
+            fundraising_group=fundraising_group,
+            child=child,
+        )
+        ParentContact.objects.create(
+            child=child,
+            full_name=self.parent.full_name,
+            phone=self.parent.phone,
+            user=self.parent,
+        )
+
+    def test_account_includes_payment_details_for_each_fundraising(self):
+        self.client.force_authenticate(self.parent)
+
+        response = self.client.get("/api/children/mine/account/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data["expenses"]), 1)
+        self.assertEqual(
+            response.data["expenses"][0]["payment_details"],
+            {
+                "recipient": "Иванов Иван Иванович",
+                "bank": "Банк Тест",
+                "payment_phone": "+79990000000",
+                "payment_url": "https://example.com/pay",
+            },
+        )
