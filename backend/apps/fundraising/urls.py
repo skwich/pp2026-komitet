@@ -13,10 +13,9 @@ from apps.finance.views import (
     ParticipantCardView,
     ParticipantCompanionsView,
     ParticipantContributionView,
-    ParticipantRefundPreviewView,
-    ParticipantRefundView,
     ParticipantTransactionsView,
     ParentContributionSubmitView,
+    ParentFundraisingReportView,
 )
 from .views import (
     FundraisingDetailView,
@@ -36,8 +35,6 @@ urlpatterns = [
     path("<int:fundraising_id>/participants/<int:participant_id>/transactions/", ParticipantTransactionsView.as_view(), name="fundraising-participant-transactions"),
     path("<int:fundraising_id>/participants/<int:participant_id>/companions/", ParticipantCompanionsView.as_view(), name="fundraising-participant-companions"),
     path("<int:fundraising_id>/participants/<int:participant_id>/contributions/", ParticipantContributionView.as_view(), name="fundraising-participant-contribution"),
-    path("<int:fundraising_id>/participants/<int:participant_id>/refund-preview/", ParticipantRefundPreviewView.as_view(), name="fundraising-participant-refund-preview"),
-    path("<int:fundraising_id>/participants/<int:participant_id>/refunds/", ParticipantRefundView.as_view(), name="fundraising-participant-refund"),
     path("<int:fundraising_id>/contributions/", FundraisingRowsView.as_view(), {"tab": "contributions"}, name="fundraising-contributions"),
     path("<int:fundraising_id>/contributions/<int:contribution_id>/confirmation/", ContributionConfirmationView.as_view(), name="fundraising-contribution-confirmation"),
     path("<int:fundraising_id>/contributions/<int:contribution_id>/receipt/", ContributionReceiptView.as_view(), name="fundraising-contribution-receipt"),
@@ -52,4 +49,5 @@ urlpatterns = [
     path("<int:fundraising_id>/estimate/discounts/", EstimateDiscountView.as_view(), name="fundraising-estimate-discounts"),
     path("<int:fundraising_id>/expenses/", FundraisingExpensesView.as_view(), name="fundraising-expenses"),
     path("<int:fundraising_id>/report/", FundraisingReportView.as_view(), name="fundraising-report"),
+    path("<int:fundraising_id>/parent-report/", ParentFundraisingReportView.as_view(), name="fundraising-parent-report"),
 ]

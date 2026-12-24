@@ -87,19 +87,14 @@
   line-height: 1.3;
 }
 
-/* Кнопки */
-
 .personal-account-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 10px;
 }
 
-.personal-account-actions a {
-  display: inline-flex;
-  align-items: center;
-  text-decoration: none;
-}
+/* Кнопки */
 
 .personal-account-primary-button {
   min-height: 38px;
@@ -204,41 +199,61 @@
   color: #55595d;
 }
 
-.expenses-table th:first-child,
-.expenses-table td:first-child {
-  width: 33%;
+/* Основная таблица начислений: три отдельные колонки. */
+.expenses-table {
+  min-width: 760px;
+  table-layout: fixed;
+}
+
+.expenses-table th:nth-child(1),
+.expenses-table td:nth-child(1) {
+  width: 38%;
 }
 
 .expenses-table th:nth-child(2),
 .expenses-table td:nth-child(2) {
-  width: 47%;
+  width: 44%;
 }
 
-.expenses-table th:last-child,
-.expenses-table td:last-child {
-  width: 20%;
+.expenses-table th:nth-child(3),
+.expenses-table td:nth-child(3) {
+  width: 18%;
 }
 
+/* Реквизиты располагаются обычными строками, а не по одной букве. */
 .payment-requisites {
-  display: grid;
-  gap: 4px;
-  line-height: 1.4;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+  line-height: 1.45;
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: anywhere;
 }
 
-.payment-requisites strong {
-  color: #303438;
-  font-weight: 600;
+.payment-requisites > span,
+.payment-requisites > a {
+  display: block;
+  max-width: 100%;
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: anywhere;
 }
 
-.payment-requisites a {
-  width: fit-content;
-  color: #1f4e79;
+.payment-requisites > a {
+  color: #24577d;
+  text-decoration: none;
+}
+
+.payment-requisites > a:hover {
   text-decoration: underline;
-  text-underline-offset: 2px;
 }
 
 .payment-requisites-empty {
-  color: #888f96;
+  color: #8a9299;
   font-style: italic;
 }
 
@@ -319,6 +334,130 @@
   overflow-wrap: anywhere;
 }
 
+/* Форма отправки чека */
+
+.personal-account-upload-form {
+  display: grid;
+  gap: 16px;
+  margin: 0 0 20px;
+  padding: 22px;
+  border: 1px solid #dce5ed;
+  border-radius: 9px;
+  background: #f7f9fc;
+}
+
+.personal-account-upload-form h2 {
+  margin: 0;
+  color: #303438;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.personal-account-upload-form label {
+  display: grid;
+  gap: 7px;
+  color: #343b42;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.personal-account-upload-form input,
+.personal-account-upload-form select {
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 12px;
+  border: 1px solid #cbd5df;
+  border-radius: 6px;
+  background: #fff;
+  color: #303438;
+  font: inherit;
+  font-weight: 400;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.personal-account-upload-form input:focus,
+.personal-account-upload-form select:focus {
+  outline: none;
+  border-color: #24577d;
+  box-shadow: 0 0 0 3px rgb(36 87 125 / 13%);
+}
+
+.personal-account-upload-form input[type="file"] {
+  min-height: auto;
+  padding: 8px;
+  border-style: dashed;
+  background: #fff;
+  cursor: pointer;
+}
+
+.personal-account-upload-form input[type="file"]::file-selector-button {
+  margin-right: 12px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 5px;
+  background: #e8eff5;
+  color: #24577d;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.personal-account-upload-form input[type="file"]::file-selector-button:hover {
+  background: #dce8f1;
+}
+
+.personal-account-upload-form p {
+  margin: -7px 0 0;
+  color: #24577d;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.personal-account-upload-form p[role="alert"] {
+  color: #a52b35;
+}
+
+.personal-account-upload-form > div:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.personal-account-upload-form button {
+  min-height: 38px;
+  padding: 9px 18px;
+  border: 1px solid #cbd5df;
+  border-radius: 5px;
+  background: #fff;
+  color: #34495a;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.personal-account-upload-form button:hover:not(:disabled) {
+  border-color: #9fb3c5;
+  background: #f0f4f8;
+}
+
+.personal-account-upload-form button.personal-account-primary-button {
+  border-color: #24577d;
+  background: #24577d;
+  color: #fff;
+}
+
+.personal-account-upload-form button.personal-account-primary-button:hover:not(:disabled) {
+  border-color: #194565;
+  background: #194565;
+}
+
+.personal-account-upload-form button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 /* Адаптивность */
 
 @media (max-width: 900px) {
@@ -356,6 +495,10 @@
     margin-bottom: 20px;
   }
 
+  .personal-account-actions {
+    width: 100%;
+  }
+
   .personal-account-title-row h1 {
     font-size: 21px;
   }
@@ -379,30 +522,6 @@
   }
 
   .account-table {
-    min-width: 650px;
-  }
-}
-
-/* Печать отчета */
-
-@media print {
-  .personal-account-header,
-  .payment-history-header,
-  .personal-account-actions {
-    display: none;
-  }
-
-  .personal-account-page {
-    background: #fff;
-  }
-
-  .personal-account-main {
-    padding: 0;
-  }
-
-  .personal-account-card {
-    width: 100%;
-    max-width: none;
-    border: none;
+    min-width: 540px;
   }
 }

@@ -103,10 +103,6 @@ class ContributionConfirmationSerializer(serializers.Serializer):
     confirmation = serializers.ChoiceField(choices=["confirmed", "rejected"])
 
 
-class RefundRecordSerializer(serializers.Serializer):
-    quote_id = serializers.UUIDField()
-
-
 class ExpenseReadSerializer(serializers.ModelSerializer):
     source = serializers.SerializerMethodField()
     receipt_url = serializers.SerializerMethodField()

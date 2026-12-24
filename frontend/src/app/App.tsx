@@ -50,7 +50,8 @@ function App() {
         <Route path="/fundraisings/:id/report" element={<FundraisingReportPage />} />
         <Route path="/fundraisings/:id" element={<FundraisingCardPage />} />
         <Route path="/personal-family-account" element={<PersonalFamilyAccountPage />} />
-        <Route path="/personal-family-account/report/:id?" element={<ParentFundraisingReportPage />} />
+        <Route path="/personal-family-account/report" element={<ParentFundraisingReportPage />} />
+        <Route path="/personal-family-account/report/:id" element={<ParentFundraisingReportPage />} />
         <Route path="/notifications" element={<NotificationsPage />} />
       </Route>
     </Routes>

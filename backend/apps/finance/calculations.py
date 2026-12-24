@@ -208,6 +208,7 @@ def get_participant_financials(participant, fundraising=None):
         participant=participant,
         confirmation="confirmed",
     )
+    # Учитываем только исторические возвраты, если они уже были проведены до отключения функции.
     refunds = ParticipantRefund.objects.filter(participant=participant)
     paid = money(_sum(contributions, "amount") - _sum(refunds, "amount"))
     remaining = ZERO if settlement else max(ZERO, money(accrued - paid))
@@ -228,6 +229,7 @@ def get_finance_overview(fundraising):
         fundraising=fundraising,
         confirmation="confirmed",
     )
+    # Сохраняем корректность старых финансовых данных, но новые возвраты создать нельзя.
     all_refunds = ParticipantRefund.objects.filter(fundraising=fundraising)
     paid = money(_sum(all_contributions, "amount") - _sum(all_refunds, "amount"))
 
@@ -331,33 +333,3 @@ def build_participant_rows(fundraising, participants=None, snapshot=None):
     return result
 
 
-def create_refund_preview(participant):
-    fundraising = participant.fundraising_group.fundraising
-    if not participant.is_participating:
-        raise ValueError("Участник уже исключён из сбора.")
-    if ParticipantSettlement.objects.filter(participant=participant).exists():
-        raise ValueError("Для участника уже выполнен окончательный расчёт.")
-
-    overview = get_finance_overview(fundraising)
-    count = overview["active_participant_count"]
-    if count <= 0 or overview["cash_balance"] <= ZERO:
-        amount = ZERO
-    else:
-        share = money(overview["cash_balance"] / Decimal(count))
-        participant_finances = get_participant_financials(participant, fundraising)
-        amount = min(share, participant_finances["paid"])
-        amount = max(ZERO, money(amount))
-
-    from .models import RefundQuote
-    quote = RefundQuote.objects.create(
-        participant=participant,
-        fund_balance=overview["cash_balance"],
-        participant_count=count,
-        amount=amount,
-    )
-    return {
-        "quote_id": str(quote.id),
-        "fund_balance": money_string(overview["cash_balance"]),
-        "participant_count": count,
-        "amount": money_string(amount),
-    }
