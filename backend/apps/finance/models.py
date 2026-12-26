@@ -187,6 +187,14 @@ class FundraisingExpense(models.Model):
         related_name="expenses",
         verbose_name="Сбор",
     )
+    estimate_item = models.ForeignKey(
+        EstimateItem,
+        on_delete=models.SET_NULL,
+        related_name="actual_expenses",
+        null=True,
+        blank=True,
+        verbose_name="Статья предварительной сметы",
+    )
     date = models.DateField("Дата расхода")
     category = models.CharField("Статья расхода", max_length=255)
     amount = models.DecimalField(

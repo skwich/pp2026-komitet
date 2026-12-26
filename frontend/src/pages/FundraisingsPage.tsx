@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { fundraisingsApi } from "../shared/api/Fundraisings";
 import type { FundraisingSummary } from "../shared/api/Fundraisings";
 import "../css/FundraisingsPage.css";
+import { formatDateRu } from "../shared/lib/dateUtils";
 
 const fundraisingTypeLabels = {
   "class-fund": "Фонд класса",
@@ -145,7 +146,7 @@ function FundraisingsPage() {
                     {fundraisingTypeLabels[fundraising.fundraiserType] ??
                       fundraising.fundraiserType}
                   </td>
-                  <td>{fundraising.dueDate.split("-").reverse().join(".")}</td>
+                  <td>{formatDateRu(fundraising.dueDate)}</td>
                   <td>
                     {fundraisingStatusLabels[fundraising.status] ??
                       fundraising.status}

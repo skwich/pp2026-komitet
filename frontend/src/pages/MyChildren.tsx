@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { getMyChildrenOverview } from "../shared/api/ParentFinance";
 import type { ParentChildrenOverview, ParentChild } from "../shared/api/ParentFinance";
 import "../css/MyChildren.css";
+import { formatDateRu } from "../shared/lib/dateUtils";
 
 const statusLabels = {
   active: "Активный",
@@ -11,10 +12,6 @@ const statusLabels = {
 
 function formatMoney(value: string) {
   return Number(value).toLocaleString("ru-RU", { maximumFractionDigits: 2 });
-}
-
-function formatDate(value: string) {
-  return value.split("-").reverse().join(".");
 }
 
 function MyChildrenPage() {
@@ -130,7 +127,7 @@ function MyChildrenPage() {
                             </Link>
                           </td>
                           <td>{statusLabels[collection.status]}</td>
-                          <td>{formatDate(collection.due_date)}</td>
+                          <td>{formatDateRu(collection.due_date)}</td>
                           <td>{formatMoney(collection.accrued)}</td>
                           <td>{formatMoney(collection.paid)}</td>
                           <td>{formatMoney(collection.remaining)}</td>

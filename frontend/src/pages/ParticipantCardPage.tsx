@@ -5,6 +5,8 @@ import editIcon from "../assets/icons/edit.svg";
 import { participantCardApi } from "../shared/api/ParticipantCard";
 import type { ParticipantCard, Transaction } from "../shared/api/ParticipantCard";
 import type { Page } from "../shared/api/FundraisingCard";
+import { RussianDateInput } from "../shared/components/RussianDateInput";
+import { formatDateRu, parseRuDate, todayRu } from "../shared/lib/dateUtils";
 import "../css/ParticipantCardPage.css";
 
 const paymentMethods = { cash: "Наличные", transfer: "Перевод" };
@@ -24,6 +26,7 @@ function ParticipantCardView({ fundraiserId, participantId }: { fundraiserId: st
   const [revision, setRevision] = useState(0);
   const [editing, setEditing] = useState(false);
   const [receiptUrl, setReceiptUrl] = useState<string>();
+  const [contributionDate, setContributionDate] = useState(todayRu);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ error: boolean; text: string }>();
 
@@ -85,15 +88,22 @@ function ParticipantCardView({ fundraiserId, participantId }: { fundraiserId: st
     const form = event.currentTarget;
     const fields = new FormData(form);
     const amount = String(fields.get("amount")).replace(",", ".");
+    const dateIso = parseRuDate(contributionDate);
+    if (!dateIso) {
+      setFeedback({ error: true, text: "Укажите дату в формате ДД.ММ.ГГГГ" });
+      return;
+    }
     if (Number(amount) <= 0) {
       setFeedback({ error: true, text: "Сумма взноса должна быть больше нуля" });
       return;
     }
     fields.set("amount", amount);
+    fields.set("date", dateIso);
     if (!receiptUrl) fields.delete("receipt");
     void run(async () => {
       await api.recordContribution(fields);
       form.reset();
+      setContributionDate(todayRu());
       setReceiptUrl(undefined);
       setPage(1);
     }, "Взнос зафиксирован");
@@ -172,7 +182,7 @@ function ParticipantCardView({ fundraiserId, participantId }: { fundraiserId: st
                   <tbody>
                     {transactions?.results.map((row) => (
                       <tr key={row.id}>
-                        <td>{row.date.split("-").reverse().join(".")}</td>
+                        <td>{formatDateRu(row.date)}</td>
                         <td>{row.operation}{row.receipt_url && <> · <a href={row.receipt_url} target="_blank" rel="noreferrer">Чек</a></>}</td>
                         <td>{row.amount ?? "—"}</td>
                         <td>{row.payment_method ? paymentMethods[row.payment_method] : "—"}</td>
@@ -201,7 +211,7 @@ function ParticipantCardView({ fundraiserId, participantId }: { fundraiserId: st
               <form onSubmit={saveContribution} aria-labelledby="pc-contribution-heading">
                 <fieldset disabled={busy || !canRecordContribution}>
                   <div className="pc-fields">
-                    <label>Дата<input name="date" type="date" required /></label>
+                    <label>Дата<RussianDateInput value={contributionDate} onChange={setContributionDate} required /></label>
                     <label>Сумма, ₽<input name="amount" inputMode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?" required /></label>
                   </div>
                   <label>Способ оплаты

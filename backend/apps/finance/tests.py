@@ -358,3 +358,92 @@ class ParentFamilyAccountApiTests(APITestCase):
                 "payment_url": "https://example.com/pay",
             },
         )
+
+
+class ExpenseEstimateLinkApiTests(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            phone="+79990000771",
+            full_name="Казначей для теста",
+            password="test-password",
+        )
+        self.group = ClassGroup.objects.create(name="7А", created_by=self.user)
+        assignment = TreasurerAssignment.objects.create(
+            group=self.group,
+            user=self.user,
+            assigned_by=self.user,
+        )
+        self.fundraising = Fundraising.objects.create(
+            name="Экскурсия",
+            fundraiser_type="targeted",
+            status="active",
+            due_date="2027-01-31",
+            payment_mode="before-purchases",
+            calculation_basis="estimate",
+            treasurer_assignment=assignment,
+        )
+        FundraisingGroup.objects.create(fundraising=self.fundraising, group=self.group)
+        child = Child.objects.create(full_name="Тестовый ребёнок")
+        FundraisingParticipant.objects.create(
+            fundraising_group=self.fundraising.fundraising_groups.get(),
+            child=child,
+        )
+        self.estimate_item = EstimateItem.objects.create(
+            fundraising=self.fundraising,
+            title="Автобус",
+            division_rule="equal_participants",
+            planned=Decimal("5000.00"),
+        )
+        self.client.force_authenticate(user=self.user)
+        self.url = f"/api/fundraisings/{self.fundraising.id}/expenses/"
+
+    def test_expense_can_be_linked_to_an_estimate_item(self):
+        response = self.client.post(
+            self.url,
+            {
+                "date": "2026-12-26",
+                "category": "Автобус",
+                "amount": "4200.00",
+                "payment_source": "treasurer_personal",
+                "estimate_item_id": self.estimate_item.id,
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 201, response.data)
+        expense = FundraisingExpense.objects.get(pk=response.data["id"])
+        self.assertEqual(expense.estimate_item_id, self.estimate_item.id)
+        self.assertEqual(response.data["estimate_item_id"], self.estimate_item.id)
+        self.assertEqual(response.data["estimate_item_title"], "Автобус")
+
+    def test_expense_cannot_link_to_another_fundraisings_estimate(self):
+        other_fundraising = Fundraising.objects.create(
+            name="Другой сбор",
+            fundraiser_type="targeted",
+            status="active",
+            due_date="2027-02-01",
+            payment_mode="before-purchases",
+            calculation_basis="estimate",
+            treasurer_assignment=self.fundraising.treasurer_assignment,
+        )
+        other_item = EstimateItem.objects.create(
+            fundraising=other_fundraising,
+            title="Чужая статья",
+            division_rule="equal_participants",
+            planned=Decimal("100.00"),
+        )
+
+        response = self.client.post(
+            self.url,
+            {
+                "date": "2026-12-26",
+                "category": "Покупка",
+                "amount": "10.00",
+                "payment_source": "treasurer_personal",
+                "estimate_item_id": other_item.id,
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(FundraisingExpense.objects.count(), 0)

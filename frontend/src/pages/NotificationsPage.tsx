@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { getNotifications, markNotificationRead } from "../shared/api/Notifications";
 import type { AppNotification } from "../shared/api/Notifications";
 import "../css/NotificationsPage.css";
+import { formatDateTimeRu } from "../shared/lib/dateUtils";
 
 export default function NotificationsPage() {
   const [items, setItems] = useState<AppNotification[]>([]);
@@ -58,7 +59,7 @@ export default function NotificationsPage() {
               <article key={item.id} className="notification-item">
                 <h2>{item.title}</h2>
                 <p>{item.message}</p>
-                <p className="notification-date"><time dateTime={item.created_at}>{new Date(item.created_at).toLocaleString("ru-RU")}</time></p>
+                <p className="notification-date"><time dateTime={item.created_at}>{formatDateTimeRu(item.created_at)}</time></p>
                 <div className="notification-actions">
                   {item.fundraising_id && <Link to="/my-children">Мои сборы</Link>}
                   {!item.read_at ? <button type="button" disabled={busyId !== null} onClick={() => void markRead(item)}>{busyId === item.id ? "Сохранение…" : "Отметить прочитанным"}</button> : <span className="notification-read">Прочитано</span>}

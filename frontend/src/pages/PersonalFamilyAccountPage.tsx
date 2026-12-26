@@ -6,22 +6,12 @@ import {
   submitParentContribution,
 } from "../shared/api/ParentFinance";
 import type { ParentFamilyAccount } from "../shared/api/ParentFinance";
+import { RussianDateInput } from "../shared/components/RussianDateInput";
+import { formatDateRu, parseRuDate, todayRu } from "../shared/lib/dateUtils";
 import "../css/PersonalFamilyAccountPage.css";
 
 function formatAmount(amount: string) {
   return Number(amount).toLocaleString("ru-RU", { maximumFractionDigits: 2 });
-}
-
-function formatDate(value: string) {
-  return value.split("-").reverse().join(".");
-}
-
-function today() {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
 }
 
 function PersonalFamilyAccountPage() {
@@ -31,7 +21,7 @@ function PersonalFamilyAccountPage() {
   const [historyOpen, setHistoryOpen] = useState(true);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [targetId, setTargetId] = useState("");
-  const [date, setDate] = useState(today);
+  const [date, setDate] = useState(todayRu);
   const [amount, setAmount] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
@@ -69,6 +59,11 @@ function PersonalFamilyAccountPage() {
       setFormError("Выберите ребёнка и сбор.");
       return;
     }
+    const paymentDate = parseRuDate(date);
+    if (!paymentDate) {
+      setFormError("Укажите дату в формате ДД.ММ.ГГГГ.");
+      return;
+    }
     if (!selectedFile) {
       setFormError("Прикрепите чек об оплате.");
       return;
@@ -85,14 +80,14 @@ function PersonalFamilyAccountPage() {
     try {
       await submitParentContribution(selectedTarget.fundraising_id, {
         participantId: selectedTarget.participant_id,
-        date,
+        date: paymentDate,
         amount: normalizedAmount,
         receipt: selectedFile,
       });
       setNotice("Чек отправлен казначею. Взнос появится в учёте после подтверждения.");
       setAmount("");
       setSelectedFile(null);
-      setDate(today());
+      setDate(todayRu());
       setUploadOpen(false);
       await loadAccount();
     } catch (failure) {
@@ -253,7 +248,7 @@ function PersonalFamilyAccountPage() {
                 </label>
                 <label>
                   Дата оплаты
-                  <input type="date" value={date} onChange={(event) => setDate(event.target.value)} required />
+                  <RussianDateInput value={date} onChange={setDate} required />
                 </label>
                 <label>
                   Сумма, ₽
@@ -292,7 +287,7 @@ function PersonalFamilyAccountPage() {
                     ) : accountData?.payments.length ? (
                       accountData.payments.map((payment) => (
                         <tr key={payment.id}>
-                          <td>{formatDate(payment.date)}</td>
+                          <td>{formatDateRu(payment.date)}</td>
                           <td>
                             {payment.operation} · {payment.status}
                             {payment.receipt_url && <> · <a href={payment.receipt_url} target="_blank" rel="noreferrer">Чек</a></>}

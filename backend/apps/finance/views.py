@@ -268,7 +268,7 @@ class FundraisingExpensesView(APIView):
 
     def get(self, request, fundraising_id):
         fundraising = get_accessible_fundraising(request, fundraising_id)
-        queryset = FundraisingExpense.objects.filter(fundraising=fundraising).order_by("-date", "-id")
+        queryset = FundraisingExpense.objects.filter(fundraising=fundraising).select_related("estimate_item").order_by("-date", "-id")
         paginator = FinancePagination()
         page = paginator.paginate_queryset(queryset, request, view=self)
         serializer = ExpenseReadSerializer(page, many=True, context={"request": request})
@@ -282,6 +282,17 @@ class FundraisingExpensesView(APIView):
         serializer = ExpenseWriteSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = dict(serializer.validated_data)
+        estimate_item_id = data.pop("estimate_item_id", None)
+        estimate_item = None
+        if estimate_item_id is not None:
+            estimate_item = EstimateItem.objects.filter(
+                fundraising=fundraising,
+                pk=estimate_item_id,
+            ).first()
+            if estimate_item is None:
+                raise ValidationError({
+                    "estimate_item_id": "Выбранная статья сметы не относится к этому сбору."
+                })
         # Поле source приходит из формы как подпись для интерфейса;
         # в базе хранится нормализованный payment_source.
         data.pop("source", None)
@@ -297,6 +308,7 @@ class FundraisingExpensesView(APIView):
                 })
         expense = FundraisingExpense.objects.create(
             fundraising=fundraising,
+            estimate_item=estimate_item,
             created_by=request.user,
             **data,
         )

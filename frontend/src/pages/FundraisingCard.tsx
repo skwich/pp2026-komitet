@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import * as API from "../shared/api/FundraisingCard.ts";
 import "../css/FundraisingCardPage.css";
+import { formatDateRu } from "../shared/lib/dateUtils";
 
 const CONFIRMATION_LABEL: Record<API.Confirmation, string> = {
   pending: "Ожидает",
@@ -13,12 +14,6 @@ const fmtMoney = (v: string | null) =>
   v === null
     ? "—"
     : Number(v).toLocaleString("ru-RU", { maximumFractionDigits: 2 });
-
-const fmtDate = (d: string | null) => {
-  if (!d) return "—";
-  const [y, m, day] = d.slice(0, 10).split("-");
-  return `${day}.${m}.${y}`;
-};
 
 export default function FundraisingCardPage() {
   const { id = "" } = useParams();
@@ -244,7 +239,7 @@ export default function FundraisingCardPage() {
                 rows.map((r) => (
                   <tr key={r.id}>
                     <td>{r.child_name}</td>
-                    <td>{fmtDate(r.date)}</td>
+                    <td>{formatDateRu(r.date)}</td>
                     <td>{tab === "contributions" ? CONFIRMATION_LABEL[r.confirmation] : r.payment_source === "treasurer_personal" ? "Личные средства казначея" : "Средства сбора"}</td>
                     <td>{fmtMoney(r.amount)}</td>
                     <td>{r.receipt_url ? <a href={r.receipt_url} target="_blank" rel="noreferrer">Открыть</a> : "—"}</td>
