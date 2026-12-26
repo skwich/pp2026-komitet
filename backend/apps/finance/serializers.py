@@ -38,6 +38,7 @@ class CompanionWriteSerializer(serializers.Serializer):
 class ExpenseWriteSerializer(serializers.Serializer):
     date = serializers.DateField()
     category = serializers.CharField(max_length=255)
+    estimate_item_id = serializers.IntegerField(min_value=1, required=False, allow_null=True)
     amount = serializers.DecimalField(max_digits=12, decimal_places=2, min_value=Decimal("0.01"))
     source = serializers.CharField(max_length=100, required=False, allow_blank=True)
     description = serializers.CharField(required=False, allow_blank=True, default="")
@@ -107,6 +108,8 @@ class ExpenseReadSerializer(serializers.ModelSerializer):
     source = serializers.SerializerMethodField()
     receipt_url = serializers.SerializerMethodField()
     net_amount = serializers.SerializerMethodField()
+    estimate_item_id = serializers.IntegerField(read_only=True)
+    estimate_item_title = serializers.SerializerMethodField()
 
     class Meta:
         model = FundraisingExpense
@@ -114,6 +117,8 @@ class ExpenseReadSerializer(serializers.ModelSerializer):
             "id",
             "date",
             "category",
+            "estimate_item_id",
+            "estimate_item_title",
             "amount",
             "source",
             "description",
@@ -138,6 +143,9 @@ class ExpenseReadSerializer(serializers.ModelSerializer):
 
     def get_net_amount(self, obj):
         return f"{obj.net_amount:.2f}"
+
+    def get_estimate_item_title(self, obj):
+        return obj.estimate_item.title if obj.estimate_item_id else None
 
 
 class ContributionReadSerializer(serializers.ModelSerializer):

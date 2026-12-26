@@ -6,6 +6,8 @@ import { fundraisingsApi } from "../shared/api/Fundraisings";
 import { groupParticipantsApi } from "../shared/api/GroupEdit";
 import type { Participant } from "../shared/api/GroupEdit";
 import { groupsApi } from "../shared/api/GroupsList";
+import { RussianDateInput } from "../shared/components/RussianDateInput";
+import { parseRuDate } from "../shared/lib/dateUtils";
 import type { GroupSummary } from "../shared/api/GroupsList";
 import "../css/NewFundraiserPage.css";
 import type { CreateFundraisingInput } from "../shared/api/Fundraisings";
@@ -92,6 +94,7 @@ function NewFundraiserPage() {
     message: string;
   } | null>(null);
   const [paymentPhone, setPaymentPhone] = useState("");
+  const [dueDate, setDueDate] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -184,10 +187,16 @@ function NewFundraiserPage() {
     const data = new FormData(form);
     const field = (key: string) => String(data.get(key) ?? "").trim();
     const name = field("name");
+    const dueDateIso = parseRuDate(dueDate);
 
     if (!name) {
       setFeedback({ error: true, message: "Введите название сбора." });
       form.querySelector<HTMLInputElement>('[name="name"]')?.focus();
+      return;
+    }
+
+    if (!dueDateIso) {
+      setFeedback({ error: true, message: "Укажите срок оплаты в формате ДД.ММ.ГГГГ." });
       return;
     }
 
@@ -240,7 +249,7 @@ function NewFundraiserPage() {
     try {
       const created = await fundraisingsApi.create({
         name,
-        dueDate: field("dueDate"),
+        dueDate: dueDateIso,
         fundraiserType: field(
           "fundraiserType",
         ) as CreateFundraisingInput["fundraiserType"],
@@ -297,7 +306,7 @@ function NewFundraiserPage() {
               </label>
               <label className="new-fundraiser-field">
                 Срок оплаты
-                <input name="dueDate" type="date" required />
+                <RussianDateInput value={dueDate} onChange={setDueDate} required />
               </label>
             </div>
 

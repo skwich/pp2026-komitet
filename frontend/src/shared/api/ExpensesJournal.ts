@@ -14,6 +14,8 @@ export type Expense = {
   payment_source: PaymentSource;
   receipt_url: string | null;
   net_amount: string;
+  estimate_item_id: number | null;
+  estimate_item_title: string | null;
 };
 
 export type ExpensePage = {
@@ -32,6 +34,7 @@ export type CreateExpenseInput = {
   description: string;
   refund_amount: string;
   payment_source: PaymentSource;
+  estimate_item_id: number | null;
 };
 
 const base = (fundraisingId: string) =>
@@ -58,6 +61,9 @@ export function createExpense(
   body.append("source", input.source);
   body.append("description", input.description);
   body.append("payment_source", input.payment_source);
+  if (input.estimate_item_id !== null) {
+    body.append("estimate_item_id", String(input.estimate_item_id));
+  }
 
   if (input.refund_amount !== "") {
     body.append("refund_amount", input.refund_amount);

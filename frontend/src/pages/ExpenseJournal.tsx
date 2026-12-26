@@ -4,6 +4,9 @@ import type { FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import * as API from "../shared/api/ExpensesJournal";
 import * as FundraisingAPI from "../shared/api/FundraisingCard";
+import * as EstimateAPI from "../shared/api/FundraisingEstimate";
+import { RussianDateInput } from "../shared/components/RussianDateInput";
+import { formatDateRu, parseRuDate } from "../shared/lib/dateUtils";
 import "../css/ExpenseJournal.css";
 
 type PaymentSource = "fundraising" | "treasurer_personal";
@@ -16,6 +19,7 @@ type ExpenseForm = {
   refund_amount: string;
   payment_source: PaymentSource;
   receipt: File | null;
+  estimate_item_id: string;
 };
 
 const initialForm: ExpenseForm = {
@@ -26,17 +30,12 @@ const initialForm: ExpenseForm = {
   refund_amount: "",
   payment_source: "fundraising",
   receipt: null,
+  estimate_item_id: "",
 };
 
 const paymentSourceLabels: Record<PaymentSource, string> = {
   fundraising: "Средства сбора",
   treasurer_personal: "Личные средства казначея",
-};
-
-const formatDate = (value: string) => {
-  if (!value) return "—";
-  const [year, month, day] = value.slice(0, 10).split("-");
-  return `${day}.${month}.${year}`;
 };
 
 const formatAmount = (value: string | number) =>
@@ -51,6 +50,7 @@ export default function ExpenseJournalPage() {
   const [fundraising, setFundraising] =
     useState<FundraisingAPI.FundraisingSummary | null>(null);
   const [expenses, setExpenses] = useState<API.Expense[]>([]);
+  const [estimateItems, setEstimateItems] = useState<EstimateAPI.EstimateItem[]>([]);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -65,14 +65,16 @@ export default function ExpenseJournalPage() {
     setError(null);
 
     try {
-      const [fundraisingData, expensesData] = await Promise.all([
+      const [fundraisingData, expensesData, estimateData] = await Promise.all([
         FundraisingAPI.getFundraising(id),
         API.getExpenses(id, page),
+        EstimateAPI.getEstimate(id).catch(() => null),
       ]);
 
       setFundraising(fundraisingData);
       setExpenses(expensesData.results);
       setTotal(expensesData.count);
+      setEstimateItems(estimateData?.items ?? []);
     } catch (requestError) {
       setError(
         requestError instanceof Error
@@ -115,14 +117,15 @@ export default function ExpenseJournalPage() {
     const refundAmount = form.refund_amount.trim()
       ? form.refund_amount.trim().replace(",", ".")
       : null;
+    const expenseDate = parseRuDate(form.date);
     const isMoneyValue = (value: string) => /^\d+(\.\d{1,2})?$/.test(value);
     const toCents = (value: string) => {
       const [whole, fraction = ""] = value.split(".");
       return Number(whole) * 100 + Number((fraction + "00").slice(0, 2));
     };
 
-    if (!form.date || !form.category.trim() || !form.amount.trim()) {
-      setFormError("Заполните дату, статью расхода и сумму покупки.");
+    if (!expenseDate || !form.category.trim() || !form.amount.trim()) {
+      setFormError("Заполните дату в формате ДД.ММ.ГГГГ, статью расхода и сумму покупки.");
       return;
     }
 
@@ -146,7 +149,7 @@ export default function ExpenseJournalPage() {
 
     try {
       await API.createExpense(id, {
-        date: form.date,
+        date: expenseDate,
         category: form.category.trim(),
         amount,
         source: paymentSourceLabels[form.payment_source],
@@ -154,6 +157,7 @@ export default function ExpenseJournalPage() {
         refund_amount: refundAmount ?? "",
         payment_source: form.payment_source,
         receipt: form.receipt,
+        estimate_item_id: form.estimate_item_id ? Number(form.estimate_item_id) : null,
       });
 
       setForm(initialForm);
@@ -203,6 +207,7 @@ export default function ExpenseJournalPage() {
               <tr>
                 <th>Дата</th>
                 <th>Статья расходов</th>
+                <th>Статья сметы</th>
                 <th>Сумма покупки, ₽</th>
                 <th>Источник</th>
                 <th>Чек</th>
@@ -211,21 +216,22 @@ export default function ExpenseJournalPage() {
             <tbody>
               {loading ? (
                 <tr>
-                  <td className="expense-empty" colSpan={5}>
+                  <td className="expense-empty" colSpan={6}>
                     Загрузка…
                   </td>
                 </tr>
               ) : expenses.length === 0 ? (
                 <tr>
-                  <td className="expense-empty" colSpan={5}>
+                  <td className="expense-empty" colSpan={6}>
                     Расходов пока нет
                   </td>
                 </tr>
               ) : (
                 expenses.map((expense) => (
                   <tr key={expense.id}>
-                    <td>{formatDate(expense.date)}</td>
+                    <td>{formatDateRu(expense.date)}</td>
                     <td>{expense.category}</td>
+                    <td>{expense.estimate_item_title || "—"}</td>
                     <td>{formatAmount(expense.amount)}</td>
                     <td>{expense.source || "—"}</td>
                     <td>
@@ -287,14 +293,30 @@ export default function ExpenseJournalPage() {
               <div className="expense-form-grid">
                 <label className="expense-form-field">
                   <span>Дата</span>
-                  <input
-                    type="date"
+                  <RussianDateInput
                     value={form.date}
-                    onChange={(event) =>
-                      updateForm("date", event.target.value)
-                    }
+                    onChange={(value) => updateForm("date", value)}
                     required
                   />
+                </label>
+
+                <label className="expense-form-field">
+                  <span>Статья сметы (необязательно)</span>
+                  <select
+                    value={form.estimate_item_id}
+                    onChange={(event) => {
+                      const selectedId = event.currentTarget.value;
+                      const selectedItem = estimateItems.find((item) => String(item.id) === selectedId);
+                      updateForm("estimate_item_id", selectedId);
+                      if (selectedItem) updateForm("category", selectedItem.title);
+                    }}
+                    disabled={estimateItems.length === 0}
+                  >
+                    <option value="">Не связывать со сметой</option>
+                    {estimateItems.map((item) => (
+                      <option key={item.id} value={String(item.id)}>{item.title}</option>
+                    ))}
+                  </select>
                 </label>
 
                 <label className="expense-form-field">
@@ -305,6 +327,7 @@ export default function ExpenseJournalPage() {
                     onChange={(event) =>
                       updateForm("category", event.target.value)
                     }
+                    readOnly={Boolean(form.estimate_item_id)}
                     maxLength={255}
                     required
                   />

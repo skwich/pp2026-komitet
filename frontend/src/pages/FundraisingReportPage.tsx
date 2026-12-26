@@ -1,11 +1,10 @@
 import { Link, useParams } from "react-router-dom";
 import { useFundraisingReport } from "../shared/hooks/useFundraisingReport";
 import { getFundraisingReport, type FundraisingReport } from "../shared/api/FundraisingReport";
+import { formatDateRu } from "../shared/lib/dateUtils";
 
 const money = (value: string | null) =>
   value === null ? "—" : `${Number(value).toLocaleString("ru-RU", { maximumFractionDigits: 2 })} ₽`;
-
-const date = (value: string) => value.split("-").reverse().join(".");
 
 const statusLabels = {
   draft: "Черновик",
@@ -36,7 +35,7 @@ export default function FundraisingReportPage() {
       <section className="fc-card">
         <h1 className="fc-title">Итоговый отчёт по сбору</h1>
         <p><strong>{report.title}</strong></p>
-        <p>Статус: {statusLabels[report.status]} · Срок оплаты: {date(report.due_date)}</p>
+        <p>Статус: {statusLabels[report.status]} · Срок оплаты: {formatDateRu(report.due_date)}</p>
         <div className="fc-stats">
           <div className="fc-stat"><span>Начислено</span><strong>{money(total.accrued)}</strong></div>
           <div className="fc-stat"><span>Внесено</span><strong>{money(total.paid)}</strong></div>
@@ -74,7 +73,7 @@ export default function FundraisingReportPage() {
             <tbody>
               {report.expenses.map((expense) => (
                 <tr key={expense.id}>
-                  <td>{date(expense.date)}</td>
+                  <td>{formatDateRu(expense.date)}</td>
                   <td>{expense.category}</td>
                   <td>{expense.source_label}</td>
                   <td>{money(expense.amount)}</td>

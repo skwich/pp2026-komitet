@@ -4,6 +4,7 @@ import { getMyChildrenOverview, type ParentChild } from "../shared/api/ParentFin
 import { getParentFundraisingReport } from "../shared/api/ParentFundraisingReport";
 import { useFundraisingReport } from "../shared/hooks/useFundraisingReport";
 import "../css/ParentFundraisingReportPage.css";
+import { formatDateRu } from "../shared/lib/dateUtils";
 
 const amount = new Intl.NumberFormat("ru-RU", { useGrouping: "min2", maximumFractionDigits: 2 });
 
@@ -111,7 +112,7 @@ function ParentReport({ id }: { id: string }) {
 
           <dialog ref={card} aria-labelledby="parent-report-card-title">
             <h2 id="parent-report-card-title">{report.title}</h2>
-            <p>Срок оплаты: {report.due_date.split("-").reverse().join(".")}</p>
+            <p>Срок оплаты: {formatDateRu(report.due_date)}</p>
             <p>Собрано: {formatAmount(report.totals.paid)} ₽</p>
             <p>Потрачено: {formatAmount(report.totals.spent)} ₽</p>
             <form method="dialog"><button>Закрыть</button></form>
