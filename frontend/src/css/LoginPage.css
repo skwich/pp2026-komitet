@@ -101,3 +101,41 @@
   color: #c0392b;
   font-size: 0.875rem;
 }
+
+.login-forgot-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+
+.login-forgot-link {
+  color: #1f5079;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.login-forgot-link:hover {
+  color: #163d60;
+}
+
+.login-info {
+  margin: 0 0 14px;
+  padding: 11px 13px;
+  border: 1px solid #c9d9e8;
+  border-radius: 6px;
+  background: #eef5fb;
+  color: #244e70;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.login-back-link {
+  display: inline-block;
+  margin-top: 16px;
+  color: #1f5079;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

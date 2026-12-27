@@ -71,6 +71,11 @@ function LoginPage() {
             autoComplete="current-password"
             required
           />
+          <div className="login-forgot-row">
+            <Link className="login-forgot-link" to="/forgot-password">
+              Забыли пароль?
+            </Link>
+          </div>
         </div>
 
         {error && (

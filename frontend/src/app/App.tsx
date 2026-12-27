@@ -1,5 +1,6 @@
 import { Routes, Route, Navigate, Outlet } from "react-router-dom";
 import LoginPage from "../pages/LoginPage";
+import ForgotPasswordPage from "../pages/ForgotPasswordPage";
 import RegistrationPage from "../pages/RegistrationPage";
 import MyChildrenPage from "../pages/MyChildren";
 import SectionSelectionPage from "../pages/SectionSelectionPage";
@@ -32,6 +33,7 @@ function App() {
     <Routes>
       <Route path="/" element={<Navigate to="/login" replace />} />
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/registration" element={<RegistrationPage />} />
       <Route element={<MainLayout />}>
         <Route path="/my-children" element={<MyChildrenPage />} />
