@@ -25,7 +25,7 @@ export function RussianDateInput({
       autoComplete="off"
       maxLength={10}
       placeholder={placeholder}
-      pattern="\\d{2}\\.\\d{2}\\.\\d{4}"
+      pattern="[0-9]{2}[.][0-9]{2}[.][0-9]{4}"
       value={value}
       onChange={(event) => {
         const digits = event.currentTarget.value.replace(/\D/g, "").slice(0, 8);
